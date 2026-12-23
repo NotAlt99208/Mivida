@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Para ti, mi amor — Universo de Navidad</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="galaxy-page" data-page="portada">
+  <!-- Fondo animado de galaxia y estrellas en tiempo real -->
+  <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
+
+  <!-- Navegación superior flotante -->
+  <header class="galaxy-header">
+    <nav class="galaxy-nav" aria-label="Navegación principal">
+      <a href="index.html" class="g-tab is-active" aria-current="page">Universo</a>
+      <a href="recuerdos.html" class="g-tab">Recuerdos</a>
+      <a href="lo_que_amo.html" class="g-tab">Lo que amo</a>
+      <a href="mi_amor.html" class="g-tab">Mi amor ∞</a>
+    </nav>
+  </header>
+
+  <!-- Escena central del universo con corazón neón y frases flotantes -->
+  <main class="universe-stage">
+    <div class="orbit-words" aria-hidden="true">
+      <span class="word w1">PARA TI MI AMOR</span>
+      <span class="word w2">MI VIDA</span>
+      <span class="word w3">INFINITO ∞</span>
+      <span class="word w4">TE AMO</span>
+      <span class="word w5">ERES MI TODO</span>
+      <span class="word w6">FELIZ NAVIDAD</span>
+      <span class="word w7">2 AÑOS JUNTOS</span>
+      <span class="word w8">PRECIOSA</span>
+      <span class="word w9">ME HACES FELIZ</span>
+      <span class="word w10">ÚNICA</span>
+      <span class="word w11">MI PERSONA FAVORITA</span>
+      <span class="word w12">DETERMINADA Y BRILLANTE</span>
+    </div>
+
+    <!-- Corazón neón lila/morado grande y animado -->
+    <div class="heart-center-wrap">
+      <svg class="neon-heart" viewBox="0 0 320 290" aria-label="Corazón brillante latiendo">
+        <defs>
+          <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="8" result="blur1" />
+            <feGaussianBlur stdDeviation="18" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f5d0fe" />
+            <stop offset="45%" stop-color="#d946ef" />
+            <stop offset="100%" stop-color="#9333ea" />
+          </linearGradient>
+        </defs>
+        <path
+          class="heart-path"
+          d="M160 250 C160 250 38 176 38 98 C38 54 72 26 110 26 C135 26 152 42 160 58 C168 42 185 26 210 26 C248 26 282 54 282 98 C282 176 160 250 160 250 Z"
+          fill="rgba(192, 132, 252, 0.14)"
+          stroke="url(#heartGrad)"
+          stroke-width="7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          filter="url(#glow)"
+        />
+      </svg>
+
+      <div class="center-caption">
+        <p class="caption-top">Feliz Navidad, mi amor</p>
+        <p class="caption-sub">2 años juntos • Infinito ∞</p>
+      </div>
+    </div>
+
+    <!-- Burbujas decorativas flotantes (puedes cambiar los emojis por fotos <img> si quieres) -->
+    <div class="bubbles-layer" aria-hidden="true">
+      <div class="bubble b1"><span>🎄</span></div>
+      <div class="bubble b2"><span>💜</span></div>
+      <div class="bubble b3"><span>✨</span></div>
+      <div class="bubble b4"><span>🧁</span></div>
+    </div>
+
+    <!-- Botón principal en la parte inferior -->
+    <div class="bottom-cta">
+      <a href="recuerdos.html" class="heart-cta-btn">
+        Presiona para ver nuestro viaje 💜
+      </a>
+    </div>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>
