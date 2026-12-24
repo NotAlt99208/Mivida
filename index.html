@@ -413,13 +413,13 @@
     <div class="modal-card letter-card">
       <div class="letter-header">
         <p class="letter-eyebrow">Una carta secreta</p>
-        <h2 id="letter-title" class="letter-title">Feliz Navidad &amp; Aniversario</h2>
+        <h2 id="letter-title" class="letter-title">Feliz Navidad</h2>
       </div>
 
       <div class="letter-body">
         <!-- =================================================================
-             ESCRIBE AQUÍ TU CARTA DE NAVIDAD / ANIVERSARIO (Puedes añadir
-             todos los párrafos <p>...</p> que quieras, el modal tiene scroll)
+             ESCRIBE AQUÍ TU CARTA DE NAVIDAD (Puedes añadir todos los
+             párrafos <p>...</p> que quieras, el modal tiene scroll)
              ================================================================= -->
         <p>Mi amor,</p>
         <p>
@@ -433,12 +433,13 @@
           durante estos casi tres años juntos.
         </p>
         <p>
-          Feliz Navidad y feliz aniversario. Que nos sigan esperando infinitas galaxias,
-          nuevos recuerdos y mil motivos más para seguir eligiéndonos cada día.
+          Feliz Navidad, y espero que la vida nos dé muchos más años como este. Que nos sigan
+          esperando infinitas galaxias, nuevos recuerdos y mil motivos más para seguir
+          eligiéndonos cada día.
         </p>
         <p class="letter-signature">
           Con todo mi amor,<br />
-          Siempre tuyo.
+          espero tener siempre un lugar en tu corazón.
         </p>
         <!-- ==================== FIN DE LA CARTA ==================== -->
       </div>
@@ -1028,7 +1029,6 @@
 
     const heart = createParticleHeart();
 
-    // Esfera invisible de colisión alrededor del corazón para facilitar el toque en celular
     const heartHitbox = new THREE.Mesh(
       new THREE.SphereGeometry(3.4, 16, 16),
       new THREE.MeshBasicMaterial({
