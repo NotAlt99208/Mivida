@@ -21,7 +21,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #020005;
+      background: #02030a;
       font-family: 'Cormorant Garamond', Georgia, serif;
       color: #fff;
       touch-action: none;
@@ -53,9 +53,9 @@
       letter-spacing: 0.2em;
       text-transform: uppercase;
       color: rgba(255, 250, 244, 0.88);
-      background: rgba(12, 6, 22, 0.5);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(10, 8, 24, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(245, 230, 200, 0.42);
       padding: 9px 18px;
       border-radius: 999px;
@@ -88,7 +88,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at center, #0c0416 0%, #020005 75%);
+      background: radial-gradient(circle at center, #0a061c 0%, #02030a 75%);
       text-align: center;
       padding: 24px;
       opacity: 1;
@@ -189,9 +189,9 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(4, 1, 10, 0.74);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(4, 2, 12, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
@@ -208,13 +208,13 @@
       position: relative;
       width: 100%;
       max-width: 420px;
-      background: rgba(12, 6, 22, 0.88);
+      background: rgba(10, 8, 22, 0.9);
       border: 1px solid rgba(245, 230, 200, 0.38);
       border-radius: 18px;
       padding: 20px 20px 24px;
       text-align: center;
       box-shadow:
-        0 20px 60px rgba(0, 0, 0, 0.75),
+        0 20px 60px rgba(0, 0, 0, 0.78),
         0 0 36px rgba(255, 182, 193, 0.14);
       transform: scale(0.94) translateY(10px);
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -497,11 +497,11 @@
     ];
 
     // =========================================================================
-    //  2. ESCENA, CÁMARA, RENDERER, ORBITCONTROLS Y POST-PROCESADO BLOOM
+    //  2. ESCENA, CÁMARA, RENDERER (ACES FILMIC), ORBITCONTROLS Y BLOOM
     // =========================================================================
     const container = document.getElementById('scene-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x020005, 0.0028);
+    scene.fog = new THREE.FogExp2(0x050814, 0.0022);
 
     const startCameraPos = new THREE.Vector3(0, 26, 95);
     const targetCameraPos = new THREE.Vector3(0, 8.2, 24.5);
@@ -510,7 +510,7 @@
       55,
       window.innerWidth / window.innerHeight,
       0.1,
-      650
+      900
     );
     camera.position.copy(startCameraPos);
 
@@ -520,10 +520,10 @@
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x020005, 1);
+    renderer.setClearColor(0x050814, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.2;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -541,13 +541,13 @@
 
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.8,
-      0.6,
-      0.2
+      0.78,
+      0.62,
+      0.22
     );
     composer.addPass(bloomPass);
 
-    const ambientLight = new THREE.AmbientLight(0x2d1b4e, 0.45);
+    const ambientLight = new THREE.AmbientLight(0x282048, 0.4);
     scene.add(ambientLight);
 
     const fadeMaterials = [];
@@ -557,8 +557,93 @@
       fadeMaterials.push({ mat, targetOpacity });
     }
 
+    const fadeUniforms = [];
+    function registerShaderFade(uniform, targetValue) {
+      uniform.value = 0;
+      fadeUniforms.push({ uniform, targetValue });
+    }
+
     // =========================================================================
-    //  3. TEXTURA CIRCULAR CON DEGRADADO RADIAL SUAVE
+    //  3. NEBULOSA VOLUMÉTRICA DE FONDO (ESFERA INVERTIDA + SHADER PROCEDURAL)
+    // =========================================================================
+    function createVolumetricNebulaDome() {
+      const geo = new THREE.SphereGeometry(420, 48, 48);
+      const mat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          uTime: { value: 0 }
+        },
+        vertexShader: `
+          varying vec3 vWorldDir;
+          void main() {
+            vWorldDir = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vWorldDir;
+          uniform float uTime;
+
+          float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1);
+            p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+          }
+
+          float noise(vec3 x) {
+            vec3 i = floor(x);
+            vec3 f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                  mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                  mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+              f.z
+            );
+          }
+
+          float fbm(vec3 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = p * 2.02 + vec3(0.4, -0.3, 0.2);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            vec3 dir = normalize(vWorldDir);
+            float n1 = fbm(dir * 2.6 + vec3(uTime * 0.008, 0.0, 0.0));
+            float n2 = fbm(dir * 5.2 - vec3(0.0, uTime * 0.006, 0.0));
+            float band = exp(-pow(abs(dir.y * 1.9 + (n1 - 0.5) * 0.55), 1.6));
+
+            vec3 midnight = vec3(0.019, 0.031, 0.078); // #050814
+            vec3 indigo   = vec3(0.085, 0.055, 0.22);
+            vec3 darkMag  = vec3(0.18, 0.04, 0.16);
+            vec3 cyanDust = vec3(0.05, 0.14, 0.26);
+
+            vec3 col = mix(midnight, indigo, smoothstep(0.28, 0.78, n1) * 0.9);
+            col = mix(col, darkMag, smoothstep(0.42, 0.85, n2) * band * 0.85);
+            col += cyanDust * smoothstep(0.55, 0.92, n1 * n2 * 1.9) * band * 0.65;
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+
+      const dome = new THREE.Mesh(geo, mat);
+      scene.add(dome);
+      return dome;
+    }
+
+    const nebulaDome = createVolumetricNebulaDome();
+
+    // =========================================================================
+    //  4. TEXTURA CIRCULAR CON DEGRADADO RADIAL SUAVE
     // =========================================================================
     function createRadialGlowTexture(size = 128, stops = [
       [0.0, 'rgba(255, 255, 255, 1.0)'],
@@ -594,12 +679,6 @@
       [1.0, 'rgba(0, 0, 0, 0.0)']
     ]);
 
-    const nebulaMap = createRadialGlowTexture(128, [
-      [0.0, 'rgba(180, 140, 230, 0.16)'],
-      [0.4, 'rgba(60, 80, 160, 0.07)'],
-      [1.0, 'rgba(0, 0, 0, 0.0)']
-    ]);
-
     const coreHaloMap = createRadialGlowTexture(256, [
       [0.0, 'rgba(255, 255, 255, 1.0)'],
       [0.2, 'rgba(255, 244, 248, 0.85)'],
@@ -608,7 +687,7 @@
     ]);
 
     // =========================================================================
-    //  4. CAMPO DE ESTRELLAS DENSO + POLVO CERCANO (PARALLAX) + ESTRELLAS FUGACES
+    //  5. CAMPO DE ESTRELLAS DENSO + POLVO CERCANO (PARALLAX) + ESTRELLAS FUGACES
     // =========================================================================
     function createStarLayer(count, minR, maxR, size, baseOpacity) {
       const positions = new Float32Array(count * 3);
@@ -756,57 +835,7 @@
     let nextShootingStarTime = 2.0;
 
     // =========================================================================
-    //  5. POLVO CÓSMICO / NEBULOSA SUTIL
-    // =========================================================================
-    function createCosmicNebula() {
-      const count = 240;
-      const positions = new Float32Array(count * 3);
-      const colors = new Float32Array(count * 3);
-
-      const cDeepPurple = new THREE.Color('#3b0764');
-      const cDeepBlue = new THREE.Color('#172554');
-      const cSoftViolet = new THREE.Color('#581c87');
-
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const r = 65 + Math.random() * 145;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-
-        positions[i3]     = r * Math.sin(phi) * Math.cos(theta);
-        positions[i3 + 1] = r * Math.cos(phi) * 0.7;
-        positions[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-
-        const pick = Math.random();
-        const col = pick < 0.45 ? cDeepPurple : pick < 0.8 ? cDeepBlue : cSoftViolet;
-        colors[i3]     = col.r;
-        colors[i3 + 1] = col.g;
-        colors[i3 + 2] = col.b;
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-      const mat = new THREE.PointsMaterial({
-        size: 56,
-        map: nebulaMap,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.24,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-
-      const nebula = new THREE.Points(geo, mat);
-      scene.add(nebula);
-      return nebula;
-    }
-
-    const cosmicNebula = createCosmicNebula();
-
-    // =========================================================================
-    //  6. AGUJERO NEGRO TIPO QUÁSAR MULTICOLOR + LUZ PUNTUAL PARA PLANETAS
+    //  6. AGUJERO NEGRO (GARGANTÚA: LENTE GRAVITACIONAL + CHORROS VOLUMÉTRICOS)
     // =========================================================================
     const blackHoleGroup = new THREE.Group();
     blackHoleGroup.rotation.z = 0.22;
@@ -819,23 +848,79 @@
     const blackHoleCore = new THREE.Mesh(blackHoleGeo, blackHoleMat);
     blackHoleGroup.add(blackHoleCore);
 
-    const coreGlowMat = new THREE.SpriteMaterial({
-      map: coreHaloMap,
-      color: 0xffffff,
+    // Anillo de lente gravitacional (efecto Gargantúa de Interstellar)
+    const lensingRingGeo = new THREE.SphereGeometry(eventHorizonRadius * 1.18, 64, 64);
+    const lensingRingMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uOpacity: { value: 0 },
+        uColorInner: { value: new THREE.Color('#fff9eb') },
+        uColorOuter: { value: new THREE.Color('#f7c873') }
+      },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        uniform float uOpacity;
+        uniform vec3 uColorInner;
+        uniform vec3 uColorOuter;
+        void main() {
+          float ndotv = abs(dot(vNormal, vViewDir));
+          float rim = pow(1.0 - ndotv, 5.2);
+          float coreLine = pow(1.0 - ndotv, 16.0);
+          vec3 col = mix(uColorOuter, uColorInner, coreLine);
+          float alpha = clamp((rim * 0.95 + coreLine * 1.4), 0.0, 1.0) * uOpacity;
+          gl_FragColor = vec4(col * (1.2 + coreLine * 1.8), alpha);
+        }
+      `
+    });
+    registerShaderFade(lensingRingMat.uniforms.uOpacity, 1.0);
+    const lensingSphere = new THREE.Mesh(lensingRingGeo, lensingRingMat);
+    blackHoleGroup.add(lensingSphere);
+
+    // Arco fino perpendicular que simula la luz curvada por encima y debajo del disco
+    const photonArcGeo = new THREE.RingGeometry(eventHorizonRadius * 1.04, eventHorizonRadius * 1.24, 96);
+    const photonArcMat = new THREE.MeshBasicMaterial({
+      color: 0xfff0cc,
+      side: THREE.DoubleSide,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
-    registerFade(coreGlowMat, 0.88);
+    registerFade(photonArcMat, 0.85);
+    const photonArc = new THREE.Mesh(photonArcGeo, photonArcMat);
+    blackHoleGroup.add(photonArc);
+
+    const coreGlowMat = new THREE.SpriteMaterial({
+      map: coreHaloMap,
+      color: 0xfff1d6,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    registerFade(coreGlowMat, 0.72);
     const coreGlowSprite = new THREE.Sprite(coreGlowMat);
-    coreGlowSprite.scale.set(7.4, 7.4, 1);
+    coreGlowSprite.scale.set(7.6, 7.6, 1);
     blackHoleGroup.add(coreGlowSprite);
 
-    const coreLight = new THREE.PointLight(0xffe6f2, 180, 160, 1.4);
+    const coreLight = new THREE.PointLight(0xffe6d0, 210, 180, 1.35);
     coreLight.position.set(0, 0, 0);
     blackHoleGroup.add(coreLight);
 
+    // Disco de acreción multicolor denso
     function createAccretionDisk() {
       const count = 17500;
       const innerR = eventHorizonRadius + 0.18;
@@ -846,10 +931,10 @@
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
 
-      const cWhite = new THREE.Color('#ffffff');
-      const cPastelPink = new THREE.Color('#ffb6c1');
-      const cHotPink = new THREE.Color('#ff69b4');
-      const cBlue = new THREE.Color('#4da6ff');
+      const cWhite = new THREE.Color('#fff9ee');
+      const cGold = new THREE.Color('#ffd392');
+      const cPink = new THREE.Color('#ff8ab8');
+      const cBlue = new THREE.Color('#5aa9ff');
       const cViolet = new THREE.Color('#9370db');
 
       for (let i = 0; i < count; i++) {
@@ -869,14 +954,14 @@
         positions[i3 + 2] = Math.sin(angle) * r;
 
         const col = new THREE.Color();
-        if (t < 0.22) {
-          col.lerpColors(cWhite, cPastelPink, t / 0.22);
-        } else if (t < 0.52) {
-          col.lerpColors(cPastelPink, cHotPink, (t - 0.22) / 0.30);
-        } else if (t < 0.78) {
-          col.lerpColors(cHotPink, cBlue, (t - 0.52) / 0.26);
+        if (t < 0.2) {
+          col.lerpColors(cWhite, cGold, t / 0.2);
+        } else if (t < 0.48) {
+          col.lerpColors(cGold, cPink, (t - 0.2) / 0.28);
+        } else if (t < 0.76) {
+          col.lerpColors(cPink, cBlue, (t - 0.48) / 0.28);
         } else {
-          col.lerpColors(cBlue, cViolet, (t - 0.78) / 0.22);
+          col.lerpColors(cBlue, cViolet, (t - 0.76) / 0.24);
         }
 
         colors[i3]     = col.r;
@@ -906,6 +991,65 @@
 
     const accretionDisk = createAccretionDisk();
 
+    // Haces de luz volumétricos continuos para los chorros del quásar
+    function createVolumetricJetCone(dir) {
+      const jetLen = 14.5;
+      const geo = new THREE.CylinderGeometry(1.75, 0.14, jetLen, 40, 1, true);
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uOpacity: { value: 0 },
+          uTime: { value: 0 },
+          uColorBase: { value: new THREE.Color('#fff5e0') },
+          uColorTip: { value: new THREE.Color('#ff85c0') }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          uniform float uOpacity;
+          uniform float uTime;
+          uniform vec3 uColorBase;
+          uniform vec3 uColorTip;
+          void main() {
+            float along = vUv.y; // 0 en la base, 1 en la punta
+            float edgeSoft = pow(abs(dot(vNormal, vViewDir)), 1.65);
+            float lengthwiseFade = smoothstep(0.0, 0.08, along) * (1.0 - smoothstep(0.32, 1.0, along));
+            float energyWave = 0.85 + 0.15 * sin(along * 14.0 - uTime * 3.8);
+            vec3 col = mix(uColorBase, uColorTip, smoothstep(0.05, 0.85, along));
+            float alpha = edgeSoft * lengthwiseFade * energyWave * uOpacity;
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+
+      registerShaderFade(mat.uniforms.uOpacity, 0.42);
+      const cone = new THREE.Mesh(geo, mat);
+      cone.position.y = dir * (eventHorizonRadius * 0.72 + jetLen * 0.5);
+      if (dir < 0) cone.rotation.z = Math.PI;
+      blackHoleGroup.add(cone);
+      return cone;
+    }
+
+    const jetConeTop = createVolumetricJetCone(1);
+    const jetConeBottom = createVolumetricJetCone(-1);
+
+    // Partículas de los chorros relativistas (complementan a los conos de plasma)
     function createRelativisticJets() {
       const jetCount = 3200;
       const jetHeight = 14.5;
@@ -955,7 +1099,7 @@
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
       const mat = new THREE.PointsMaterial({
-        size: 0.38,
+        size: 0.36,
         map: softParticleMap,
         vertexColors: true,
         transparent: true,
@@ -963,7 +1107,7 @@
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
-      registerFade(mat, 0.72);
+      registerFade(mat, 0.68);
 
       const jets = new THREE.Points(geo, mat);
       blackHoleGroup.add(jets);
@@ -1041,53 +1185,103 @@
     heart.add(heartHitbox);
 
     // =========================================================================
-    //  8. PLANETAS Y LUNAS 3D CON TEXTURAS PROCEDURALES
+    //  8. PLANETAS Y LUNAS 3D (BUMP/ROUGHNESS PROCEDURAL + ATMÓSFERA FRESNEL)
     // =========================================================================
-    function createGasGiantTexture(bandColors) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
+    function createGasGiantMaps(bandColors) {
+      const w = 512, h = 256;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = w; colorCanvas.height = h;
+      const cCtx = colorCanvas.getContext('2d');
 
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = w; bumpCanvas.height = h;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = w; roughCanvas.height = h;
+      const rCtx = roughCanvas.getContext('2d');
+
+      const grad = cCtx.createLinearGradient(0, 0, 0, h);
       bandColors.forEach((c, idx) => grad.addColorStop(idx / (bandColors.length - 1), c));
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      cCtx.fillStyle = grad;
+      cCtx.fillRect(0, 0, w, h);
 
-      for (let i = 0; i < 38; i++) {
-        const y = Math.random() * canvas.height;
-        const h = 4 + Math.random() * 14;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(40, 12, 65, 0.12)';
-        ctx.fillRect(0, y, canvas.width, h);
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, w, h);
+
+      rCtx.fillStyle = '#b8b8b8';
+      rCtx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 48; i++) {
+        const y = Math.random() * h;
+        const bh = 3 + Math.random() * 14;
+        const bright = i % 2 === 0;
+        cCtx.fillStyle = bright ? 'rgba(255, 255, 255, 0.08)' : 'rgba(30, 10, 55, 0.12)';
+        cCtx.fillRect(0, y, w, bh);
+
+        bCtx.fillStyle = bright ? 'rgba(220, 220, 220, 0.25)' : 'rgba(60, 60, 60, 0.25)';
+        bCtx.fillRect(0, y, w, bh);
+
+        rCtx.fillStyle = bright ? 'rgba(140, 140, 140, 0.35)' : 'rgba(220, 220, 220, 0.35)';
+        rCtx.fillRect(0, y, w, bh);
       }
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      return { map, bumpMap, roughnessMap };
     }
 
-    function createCrateredMoonTexture(baseColor, craterColor) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
+    function createCrateredMoonMaps(baseColor, craterColor) {
+      const w = 256, h = 128;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = w; colorCanvas.height = h;
+      const cCtx = colorCanvas.getContext('2d');
 
-      ctx.fillStyle = baseColor;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = w; bumpCanvas.height = h;
+      const bCtx = bumpCanvas.getContext('2d');
 
-      for (let i = 0; i < 45; i++) {
-        const x = Math.random() * canvas.width;
-        const y = Math.random() * canvas.height;
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = w; roughCanvas.height = h;
+      const rCtx = roughCanvas.getContext('2d');
+
+      cCtx.fillStyle = baseColor;
+      cCtx.fillRect(0, 0, w, h);
+
+      bCtx.fillStyle = '#9a9a9a';
+      bCtx.fillRect(0, 0, w, h);
+
+      rCtx.fillStyle = '#d8d8d8';
+      rCtx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 55; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
         const r = 3 + Math.random() * 11;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = craterColor;
-        ctx.fill();
+
+        cCtx.beginPath();
+        cCtx.arc(x, y, r, 0, Math.PI * 2);
+        cCtx.fillStyle = craterColor;
+        cCtx.fill();
+
+        bCtx.beginPath();
+        bCtx.arc(x, y, r, 0, Math.PI * 2);
+        bCtx.fillStyle = 'rgba(25, 25, 25, 0.72)';
+        bCtx.fill();
+
+        rCtx.beginPath();
+        rCtx.arc(x, y, r, 0, Math.PI * 2);
+        rCtx.fillStyle = 'rgba(245, 245, 245, 0.6)';
+        rCtx.fill();
       }
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      return { map, bumpMap, roughnessMap };
     }
 
     function createRingTexture() {
@@ -1112,42 +1306,92 @@
       return tex;
     }
 
+    // Halo atmosférico Fresnel personalizado
+    function addAtmosphereHalo(parentMesh, radius, colorHex, intensity = 0.75) {
+      const atmoGeo = new THREE.SphereGeometry(radius * 1.13, 40, 40);
+      const atmoMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        uniforms: {
+          uColor: { value: new THREE.Color(colorHex) },
+          uOpacity: { value: 0 }
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          void main() {
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormal = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          void main() {
+            float rim = pow(clamp(0.75 - dot(vNormal, -vViewDir), 0.0, 1.0), 3.4);
+            gl_FragColor = vec4(uColor, rim * uOpacity);
+          }
+        `
+      });
+      registerShaderFade(atmoMat.uniforms.uOpacity, intensity);
+      const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+      parentMesh.add(atmoMesh);
+    }
+
     const celestialBodies = [];
 
     function createPlanetsAndMoons() {
       const group = new THREE.Group();
 
+      // Planeta 1: Gigante gaseoso lavanda / rosa con atmósfera violeta
+      const p1Maps = createGasGiantMaps(['#2b124c', '#8b5cf6', '#f472b6', '#fbcfe8', '#6d28d9', '#1e1b4b']);
       const p1Mat = new THREE.MeshStandardMaterial({
-        map: createGasGiantTexture(['#2b124c', '#8b5cf6', '#f472b6', '#fbcfe8', '#6d28d9', '#1e1b4b']),
-        roughness: 0.72,
-        metalness: 0.05
+        map: p1Maps.map,
+        bumpMap: p1Maps.bumpMap,
+        bumpScale: 0.08,
+        roughnessMap: p1Maps.roughnessMap,
+        roughness: 0.85,
+        metalness: 0.04
       });
       registerFade(p1Mat, 1.0);
       const p1 = new THREE.Mesh(new THREE.SphereGeometry(2.8, 48, 48), p1Mat);
       p1.position.set(-22, 7.5, -18);
+      addAtmosphereHalo(p1, 2.8, '#c084fc', 0.8);
       group.add(p1);
       celestialBodies.push({ mesh: p1, speed: 0.14 });
 
+      // Planeta 2: Tipo Saturno con anillos y atmósfera dorada suave
       const saturnGroup = new THREE.Group();
       saturnGroup.position.set(19, -2.5, -11);
       saturnGroup.rotation.z = 0.42;
       saturnGroup.rotation.x = 0.18;
 
+      const p2Maps = createGasGiantMaps(['#4a304d', '#d8b4fe', '#fde68a', '#f5d0fe', '#9d6b8f', '#3b2142']);
       const p2Mat = new THREE.MeshStandardMaterial({
-        map: createGasGiantTexture(['#4a304d', '#d8b4fe', '#fde68a', '#f5d0fe', '#9d6b8f', '#3b2142']),
-        roughness: 0.68,
-        metalness: 0.06
+        map: p2Maps.map,
+        bumpMap: p2Maps.bumpMap,
+        bumpScale: 0.06,
+        roughnessMap: p2Maps.roughnessMap,
+        roughness: 0.8,
+        metalness: 0.05
       });
       registerFade(p2Mat, 1.0);
       const p2 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 48, 48), p2Mat);
+      addAtmosphereHalo(p2, 1.9, '#fcd34d', 0.72);
       saturnGroup.add(p2);
 
       const ringGeo = new THREE.RingGeometry(2.6, 4.4, 72);
       const ringMat = new THREE.MeshStandardMaterial({
         map: createRingTexture(),
         side: THREE.DoubleSide,
-        roughness: 0.6,
-        metalness: 0.05,
+        roughness: 0.65,
+        metalness: 0.04,
         transparent: true,
         depthWrite: false
       });
@@ -1159,36 +1403,54 @@
       group.add(saturnGroup);
       celestialBodies.push({ mesh: p2, speed: 0.2 });
 
+      // Planeta 3: Gigante azul profundo con atmósfera azul cielo
+      const p3Maps = createGasGiantMaps(['#0f172a', '#3b82f6', '#93c5fd', '#6366f1', '#1e1b4b']);
       const p3Mat = new THREE.MeshStandardMaterial({
-        map: createGasGiantTexture(['#0f172a', '#3b82f6', '#93c5fd', '#6366f1', '#1e1b4b']),
-        roughness: 0.78,
-        metalness: 0.08
+        map: p3Maps.map,
+        bumpMap: p3Maps.bumpMap,
+        bumpScale: 0.07,
+        roughnessMap: p3Maps.roughnessMap,
+        roughness: 0.82,
+        metalness: 0.06
       });
       registerFade(p3Mat, 1.0);
       const p3 = new THREE.Mesh(new THREE.SphereGeometry(2.1, 48, 48), p3Mat);
       p3.position.set(16, 12.5, -28);
+      addAtmosphereHalo(p3, 2.1, '#7dd3fc', 0.85);
       group.add(p3);
       celestialBodies.push({ mesh: p3, speed: 0.11 });
 
+      // Luna 1: Rocosa con relieve marcado y tenue halo azul pálido
+      const m1Maps = createCrateredMoonMaps('#cbd5e1', 'rgba(71, 85, 105, 0.45)');
       const m1Mat = new THREE.MeshStandardMaterial({
-        map: createCrateredMoonTexture('#cbd5e1', 'rgba(71, 85, 105, 0.45)'),
-        roughness: 0.9,
+        map: m1Maps.map,
+        bumpMap: m1Maps.bumpMap,
+        bumpScale: 0.1,
+        roughnessMap: m1Maps.roughnessMap,
+        roughness: 0.94,
         metalness: 0.02
       });
       registerFade(m1Mat, 1.0);
       const m1 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 36, 36), m1Mat);
       m1.position.set(-14.5, -3.2, 6.5);
+      addAtmosphereHalo(m1, 0.85, '#cbd5e1', 0.38);
       group.add(m1);
       celestialBodies.push({ mesh: m1, speed: 0.26 });
 
+      // Luna 2: Lavanda con cráteres y halo violeta suave
+      const m2Maps = createCrateredMoonMaps('#e9d5ff', 'rgba(126, 34, 206, 0.35)');
       const m2Mat = new THREE.MeshStandardMaterial({
-        map: createCrateredMoonTexture('#e9d5ff', 'rgba(126, 34, 206, 0.35)'),
-        roughness: 0.88,
-        metalness: 0.04
+        map: m2Maps.map,
+        bumpMap: m2Maps.bumpMap,
+        bumpScale: 0.09,
+        roughnessMap: m2Maps.roughnessMap,
+        roughness: 0.92,
+        metalness: 0.03
       });
       registerFade(m2Mat, 1.0);
       const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.65, 36, 36), m2Mat);
       m2.position.set(-8.5, 10.2, -16);
+      addAtmosphereHalo(m2, 0.65, '#d8b4fe', 0.45);
       group.add(m2);
       celestialBodies.push({ mesh: m2, speed: 0.3 });
 
@@ -1571,6 +1833,14 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
+      // Actualizar shaders de nebulosa y chorros volumétricos
+      nebulaDome.material.uniforms.uTime.value = t;
+      jetConeTop.material.uniforms.uTime.value = t;
+      jetConeBottom.material.uniforms.uTime.value = t;
+
+      // Orientar el arco de lente gravitacional hacia la cámara
+      photonArc.quaternion.copy(camera.quaternion);
+
       if (hasEntered) {
         const elapsedSinceEnter = t - enterTime;
         const p = Math.min(elapsedSinceEnter / FADE_DURATION, 1);
@@ -1578,6 +1848,9 @@
 
         for (const item of fadeMaterials) {
           item.mat.opacity = item.targetOpacity * eased;
+        }
+        for (const item of fadeUniforms) {
+          item.uniform.value = item.targetValue * eased;
         }
 
         if (elapsedSinceEnter < FADE_DURATION) {
@@ -1616,7 +1889,7 @@
 
       accretionDisk.rotation.y += dt * 0.14;
 
-      const corePulse = 7.2 + Math.sin(t * 2.0) * 0.4;
+      const corePulse = 7.2 + Math.sin(t * 2.0) * 0.35;
       coreGlowSprite.scale.set(corePulse, corePulse, 1);
 
       const jetPos = relativisticJets.jets.geometry.attributes.position.array;
@@ -1647,7 +1920,6 @@
       }
 
       phrasesGroup.rotation.y = -t * 0.02;
-      cosmicNebula.rotation.y = t * 0.005;
 
       starLayers[0].rotation.y = t * 0.004;
       starLayers[1].rotation.y = t * 0.007;
