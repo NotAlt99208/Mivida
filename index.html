@@ -139,6 +139,117 @@
       letter-spacing: 0.22em;
       color: rgba(255, 240, 245, 0.62);
     }
+
+    /* =========================================================================
+       MODAL MINIMALISTA PARA VER FOTOS AMPLIADAS
+       ========================================================================= */
+    #photo-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 1, 10, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #photo-modal.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      background: rgba(12, 6, 22, 0.88);
+      border: 1px solid rgba(245, 230, 200, 0.38);
+      border-radius: 18px;
+      padding: 20px 20px 24px;
+      text-align: center;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.75),
+        0 0 36px rgba(255, 182, 193, 0.14);
+      transform: scale(0.94) translateY(10px);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #photo-modal.is-open .modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-img-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 230, 200, 0.25);
+      background: radial-gradient(circle at center, #2a1230 0%, #0e0718 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    #modal-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .modal-fallback-label {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.3rem;
+      color: rgba(255, 240, 220, 0.75);
+      letter-spacing: 0.1em;
+    }
+
+    #modal-caption {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.1rem, 3.2vw, 1.3rem);
+      font-style: italic;
+      line-height: 1.45;
+      letter-spacing: 0.06em;
+      color: rgba(255, 246, 240, 0.92);
+      margin-bottom: 6px;
+    }
+
+    #modal-date {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.26em;
+      color: rgba(245, 230, 200, 0.65);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    #close-modal-btn {
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(255, 250, 244, 0.88);
+      background: transparent;
+      border: 1px solid rgba(245, 230, 200, 0.45);
+      padding: 10px 26px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    #close-modal-btn:hover {
+      background: rgba(245, 230, 200, 0.12);
+      border-color: rgba(245, 230, 200, 0.9);
+    }
   </style>
 
   <script type="importmap">
@@ -167,6 +278,19 @@
     <p class="ui-subtitle">Arrastra para explorar &bull; Pellizca para acercar</p>
   </div>
 
+  <!-- Modal minimalista para foto ampliada -->
+  <div id="photo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-caption">
+    <div class="modal-card">
+      <div class="modal-img-wrap">
+        <img id="modal-img" src="" alt="Recuerdo ampliado" />
+        <span id="modal-fallback" class="modal-fallback-label" style="display:none;"></span>
+      </div>
+      <p id="modal-caption"></p>
+      <p id="modal-date"></p>
+      <button id="close-modal-btn" type="button">Cerrar</button>
+    </div>
+  </div>
+
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -175,7 +299,7 @@
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
     // =========================================================================
-    //  1. PERSONALIZACIÓN: EDITA AQUÍ TUS FOTOS (CARPETA image/) Y TUS FRASES
+    //  1. PERSONALIZACIÓN: EDITA AQUÍ TUS FOTOS, LEYENDAS Y FRASES
     // =========================================================================
     const PHOTO_PATHS = [
       'image/foto1.jpg',
@@ -184,6 +308,16 @@
       'image/foto4.jpg',
       'image/foto5.jpg',
       'image/foto6.jpg'
+    ];
+
+    // Frase y fecha que aparecerán al tocar cada foto
+    const PHOTO_DETAILS = [
+      { caption: 'El momento en que todo empezó a brillar.', date: 'Recuerdo I' },
+      { caption: 'Tu sonrisa es mi lugar favorito del universo.', date: 'Recuerdo II' },
+      { caption: 'Cada instante contigo se siente infinito.', date: 'Recuerdo III' },
+      { caption: 'Navidades, abrazos y planes sencillos.', date: 'Recuerdo IV' },
+      { caption: 'Casi 3 años eligiéndote cada día.', date: 'Recuerdo V' },
+      { caption: 'Siempre tú, en esta y en mil galaxias.', date: 'Recuerdo VI' }
     ];
 
     const PHRASES = [
@@ -211,7 +345,6 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x020005, 0.0028);
 
-    // Posición inicial lejana para el fly-in y posición final frente al agujero negro
     const startCameraPos = new THREE.Vector3(0, 26, 95);
     const targetCameraPos = new THREE.Vector3(0, 8.2, 24.5);
 
@@ -242,10 +375,9 @@
     controls.minDistance = 5;
     controls.maxDistance = 65;
     controls.target.set(0, 1.8, 0);
-    controls.enabled = false; // Se habilita cuando termina el viaje de entrada
+    controls.enabled = false;
     controls.update();
 
-    // Post-procesado cinematográfico UnrealBloomPass
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
 
@@ -257,11 +389,9 @@
     );
     composer.addPass(bloomPass);
 
-    // Luz ambiental tenue para que el lado oscuro de los planetas no sea invisible
     const ambientLight = new THREE.AmbientLight(0x2d1b4e, 0.45);
     scene.add(ambientLight);
 
-    // Registro de materiales que harán fade-in progresivo al entrar
     const fadeMaterials = [];
     function registerFade(mat, targetOpacity) {
       mat.transparent = true;
@@ -320,7 +450,7 @@
     ]);
 
     // =========================================================================
-    //  4. CAMPO DE ESTRELLAS DENSO (SIEMPRE VISIBLE COMO FONDO)
+    //  4. CAMPO DE ESTRELLAS DENSO + POLVO CERCANO (PARALLAX) + ESTRELLAS FUGACES
     // =========================================================================
     function createStarLayer(count, minR, maxR, size, baseOpacity) {
       const positions = new Float32Array(count * 3);
@@ -374,6 +504,100 @@
       createStarLayer(1900, 80, 260, 1.9, 0.85),
       createStarLayer(800,  80, 220, 3.1, 0.92)
     ];
+
+    // Polvo estelar cercano (radio 5 a 25) para efecto parallax real al girar
+    function createNearbyParallaxDust() {
+      const count = 200;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+
+      const palette = [
+        new THREE.Color('#fff7ed'),
+        new THREE.Color('#f5e6c8'),
+        new THREE.Color('#fce7f3')
+      ];
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const r = 5 + Math.random() * 20;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+
+        positions[i3]     = r * Math.sin(phi) * Math.cos(theta);
+        positions[i3 + 1] = r * Math.cos(phi);
+        positions[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+        const col = palette[i % palette.length];
+        colors[i3]     = col.r;
+        colors[i3 + 1] = col.g;
+        colors[i3 + 2] = col.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: softParticleMap,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      registerFade(mat, 0.52);
+
+      const dust = new THREE.Points(geo, mat);
+      scene.add(dust);
+      return dust;
+    }
+
+    const nearDust = createNearbyParallaxDust();
+
+    // Estrellas fugaces ocasionales (líneas finas luminosas en diagonal)
+    const shootingStars = [];
+    function spawnShootingStar() {
+      const start = new THREE.Vector3(
+        -90 + Math.random() * 140,
+        45 + Math.random() * 55,
+        -90 - Math.random() * 70
+      );
+      const dir = new THREE.Vector3(
+        0.75 + Math.random() * 0.35,
+        -0.45 - Math.random() * 0.3,
+        0.15 * (Math.random() - 0.5)
+      ).normalize();
+
+      const length = 16 + Math.random() * 18;
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        dir.clone().multiplyScalar(-length)
+      ]);
+      const mat = new THREE.LineBasicMaterial({
+        color: Math.random() > 0.4 ? 0xfff5e6 : 0xffd6ec,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const line = new THREE.Line(geo, mat);
+      line.position.copy(start);
+      scene.add(line);
+
+      shootingStars.push({
+        line,
+        mat,
+        geo,
+        dir,
+        speed: 75 + Math.random() * 45,
+        age: 0,
+        life: 0.9 + Math.random() * 0.7
+      });
+    }
+
+    let nextShootingStarTime = 2.0;
 
     // =========================================================================
     //  5. POLVO CÓSMICO / NEBULOSA SUTIL
@@ -452,12 +676,10 @@
     coreGlowSprite.scale.set(7.4, 7.4, 1);
     blackHoleGroup.add(coreGlowSprite);
 
-    // Luz puntual central intensa que ilumina los planetas y lunas 3D con luces y sombras
     const coreLight = new THREE.PointLight(0xffe6f2, 180, 160, 1.4);
     coreLight.position.set(0, 0, 0);
     blackHoleGroup.add(coreLight);
 
-    // Disco de acreción multicolor denso
     function createAccretionDisk() {
       const count = 17500;
       const innerR = eventHorizonRadius + 0.18;
@@ -528,7 +750,6 @@
 
     const accretionDisk = createAccretionDisk();
 
-    // Dos chorros relativistas
     function createRelativisticJets() {
       const jetCount = 3200;
       const jetHeight = 14.5;
@@ -653,7 +874,7 @@
     const heart = createParticleHeart();
 
     // =========================================================================
-    //  8. PLANETAS Y LUNAS 3D CON TEXTURAS PROCEDURALES (CanvasTexture)
+    //  8. PLANETAS Y LUNAS 3D CON TEXTURAS PROCEDURALES
     // =========================================================================
     function createGasGiantTexture(bandColors) {
       const canvas = document.createElement('canvas');
@@ -666,7 +887,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Bandas nubosas suaves
       for (let i = 0; i < 38; i++) {
         const y = Math.random() * canvas.height;
         const h = 4 + Math.random() * 14;
@@ -730,7 +950,6 @@
     function createPlanetsAndMoons() {
       const group = new THREE.Group();
 
-      // 1. Gigante gaseoso lavanda y rosa (lejos a la izquierda)
       const p1Mat = new THREE.MeshStandardMaterial({
         map: createGasGiantTexture(['#2b124c', '#8b5cf6', '#f472b6', '#fbcfe8', '#6d28d9', '#1e1b4b']),
         roughness: 0.72,
@@ -742,7 +961,6 @@
       group.add(p1);
       celestialBodies.push({ mesh: p1, speed: 0.14 });
 
-      // 2. Planeta tipo Saturno con anillos translúcidos (derecha, profundidad media)
       const saturnGroup = new THREE.Group();
       saturnGroup.position.set(19, -2.5, -11);
       saturnGroup.rotation.z = 0.42;
@@ -774,7 +992,6 @@
       group.add(saturnGroup);
       celestialBodies.push({ mesh: p2, speed: 0.2 });
 
-      // 3. Planeta azul/violeta profundo (más lejano, arriba a la derecha)
       const p3Mat = new THREE.MeshStandardMaterial({
         map: createGasGiantTexture(['#0f172a', '#3b82f6', '#93c5fd', '#6366f1', '#1e1b4b']),
         roughness: 0.78,
@@ -786,7 +1003,6 @@
       group.add(p3);
       celestialBodies.push({ mesh: p3, speed: 0.11 });
 
-      // 4. Luna pequeña con cráteres (más cerca, abajo a la izquierda)
       const m1Mat = new THREE.MeshStandardMaterial({
         map: createCrateredMoonTexture('#cbd5e1', 'rgba(71, 85, 105, 0.45)'),
         roughness: 0.9,
@@ -798,7 +1014,6 @@
       group.add(m1);
       celestialBodies.push({ mesh: m1, speed: 0.26 });
 
-      // 5. Segunda luna rosada/dorada (lejos, detrás del corazón)
       const m2Mat = new THREE.MeshStandardMaterial({
         map: createCrateredMoonTexture('#e9d5ff', 'rgba(126, 34, 206, 0.35)'),
         roughness: 0.88,
@@ -817,7 +1032,7 @@
     createPlanetsAndMoons();
 
     // =========================================================================
-    //  9. FOTOS ORBITALES (MARCOS EDITORIALES FINOS DORADOS / BLANCO TENUE)
+    //  9. FOTOS ORBITALES + RAYCASTER PARA AMPLIARLAS AL HACER CLIC / TOCAR
     // =========================================================================
     function createFallbackPhotoTexture(index) {
       const size = 512;
@@ -872,6 +1087,7 @@
     }
 
     const photoHolders = [];
+    const clickablePhotoMeshes = [];
 
     function createOrbitingPhotos() {
       const group = new THREE.Group();
@@ -905,6 +1121,13 @@
         );
 
         const photoMesh = new THREE.Mesh(photoGeo, photoMat);
+        photoMesh.userData = {
+          index,
+          path,
+          caption: PHOTO_DETAILS[index]?.caption || `Recuerdo ${index + 1}`,
+          date: PHOTO_DETAILS[index]?.date || ''
+        };
+        clickablePhotoMeshes.push(photoMesh);
 
         const thinRingGeo = new THREE.RingGeometry(frameRadius + 0.015, frameRadius + 0.042, 72);
         const thinRingMat = new THREE.MeshBasicMaterial({
@@ -939,8 +1162,89 @@
 
     const photoOrbit = createOrbitingPhotos();
 
+    // Modal y lógica de clic/toque con THREE.Raycaster
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const photoModal = document.getElementById('photo-modal');
+    const modalImg = document.getElementById('modal-img');
+    const modalFallback = document.getElementById('modal-fallback');
+    const modalCaption = document.getElementById('modal-caption');
+    const modalDate = document.getElementById('modal-date');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+
+    let isModalOpen = false;
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function openPhotoModal(data) {
+      isModalOpen = true;
+      controls.enabled = false;
+      modalCaption.textContent = data.caption;
+      modalDate.textContent = data.date;
+
+      modalImg.style.display = 'block';
+      modalFallback.style.display = 'none';
+      modalImg.onerror = () => {
+        modalImg.style.display = 'none';
+        modalFallback.textContent = data.path.split('/').pop();
+        modalFallback.style.display = 'block';
+      };
+      modalImg.src = data.path;
+
+      photoModal.classList.add('is-open');
+    }
+
+    function closePhotoModal() {
+      isModalOpen = false;
+      photoModal.classList.remove('is-open');
+      if (hasEntered) {
+        controls.enabled = true;
+      }
+    }
+
+    closeModalBtn.addEventListener('click', closePhotoModal);
+    photoModal.addEventListener('click', (e) => {
+      if (e.target === photoModal) closePhotoModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isModalOpen) closePhotoModal();
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!hasEntered || isModalOpen) return;
+      // Ignorar si fue un arrastre largo para girar la cámara
+      const dx = e.clientX - pointerDownPos.x;
+      const dy = e.clientY - pointerDownPos.y;
+      if (Math.hypot(dx, dy) > 8) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObjects(clickablePhotoMeshes, false);
+      if (intersects.length > 0) {
+        openPhotoModal(intersects[0].object.userData);
+      }
+    });
+
+    // Cursor tipo mano cuando se pasa por encima de una foto en PC
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!hasEntered || isModalOpen) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickablePhotoMeshes, false);
+      container.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    });
+
     // =========================================================================
-    //  10. FRASES FLOTANTES CON TIPOGRAFÍA EDITORIAL Y ESPACIADO AMPLIO
+    //  10. FRASES FLOTANTES (RADIO > 18 PARA NO TAPAR NÚCLEO NI FOTOS)
     // =========================================================================
     function createTextSprite(text) {
       const canvas = document.createElement('canvas');
@@ -987,13 +1291,13 @@
       registerFade(mat, 0.78);
 
       const sprite = new THREE.Sprite(mat);
-      const scaleFactor = 0.0112;
+      const scaleFactor = 0.0128;
       sprite.scale.set(canvas.width * scaleFactor, canvas.height * scaleFactor, 1);
       return sprite;
     }
 
     let phrasesGroup = new THREE.Group();
-    phrasesGroup.position.set(0, 3.6, 0);
+    phrasesGroup.position.set(0, 3.8, 0);
     scene.add(phrasesGroup);
 
     function buildFloatingPhrases() {
@@ -1003,14 +1307,15 @@
       PHRASES.forEach((text, i) => {
         const sprite = createTextSprite(text);
         const yRaw = 1 - (i / Math.max(1, n - 1)) * 2;
-        const y = Math.max(-0.52, yRaw);
-        const radiusAtY = Math.sqrt(Math.max(0.05, 1 - y * y * 0.7));
+        const y = Math.max(-0.42, yRaw);
+        const radiusAtY = Math.sqrt(Math.max(0.08, 1 - y * y * 0.65));
         const theta = goldenAngle * i;
 
-        const r = 11.4 + (i % 2) * 1.4;
+        // Radio mínimo > 18 para despejar el agujero negro y los marcos de fotos
+        const r = 18.5 + (i % 3) * 1.4;
         sprite.position.set(
           Math.cos(theta) * radiusAtY * r,
-          y * 6.8,
+          y * 8.2,
           Math.sin(theta) * radiusAtY * r
         );
 
@@ -1029,7 +1334,7 @@
     // =========================================================================
     let hasEntered = false;
     let enterTime = 0;
-    const FADE_DURATION = 3.0; // segundos
+    const FADE_DURATION = 3.0;
 
     const introScreen = document.getElementById('intro-screen');
     const enterBtn = document.getElementById('enter-btn');
@@ -1057,7 +1362,6 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
-      // Viaje suave de cámara (fly-in) y fade-in progresivo de 3 segundos
       if (hasEntered) {
         const elapsedSinceEnter = t - enterTime;
         const p = Math.min(elapsedSinceEnter / FADE_DURATION, 1);
@@ -1070,12 +1374,36 @@
         if (elapsedSinceEnter < FADE_DURATION) {
           camera.position.lerpVectors(startCameraPos, targetCameraPos, eased);
           camera.lookAt(controls.target);
-        } else if (!controls.enabled) {
+        } else if (!controls.enabled && !isModalOpen) {
           controls.enabled = true;
         }
       }
 
-      // Rotación de planetas y lunas sobre su propio eje
+      // Estrellas fugaces ocasionales
+      if (t >= nextShootingStarTime) {
+        spawnShootingStar();
+        nextShootingStarTime = t + 3.2 + Math.random() * 4.5;
+      }
+
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
+        s.age += dt;
+        const lifeRatio = s.age / s.life;
+        if (lifeRatio >= 1) {
+          scene.remove(s.line);
+          s.geo.dispose();
+          s.mat.dispose();
+          shootingStars.splice(i, 1);
+          continue;
+        }
+        s.line.position.addScaledVector(s.dir, s.speed * dt);
+        s.mat.opacity = Math.sin(lifeRatio * Math.PI) * 0.85;
+      }
+
+      // Rotación sutil del polvo cercano (parallax)
+      nearDust.rotation.y = -t * 0.015;
+
+      // Rotación de planetas y lunas
       for (const body of celestialBodies) {
         body.mesh.rotation.y += dt * body.speed;
       }
