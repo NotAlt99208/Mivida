@@ -16,7 +16,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #040108;
+      background: #030107;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #fff;
       touch-action: none;
@@ -91,15 +91,15 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // =========================================================================
-    //  1. PERSONALIZACIÓN: PEGA AQUÍ TUS PROPIAS FRASES Y ENLACES DE FOTOS
+    //  1. PERSONALIZACIÓN: EDITA AQUÍ TUS FOTOS (CARPETA image/) Y TUS FRASES
     // =========================================================================
-    const PHOTO_URLS = [
-      'https://picsum.photos/id/1011/512/512',
-      'https://picsum.photos/id/1015/512/512',
-      'https://picsum.photos/id/1025/512/512',
-      'https://picsum.photos/id/1039/512/512',
-      'https://picsum.photos/id/1043/512/512',
-      'https://picsum.photos/id/1062/512/512'
+    const PHOTO_PATHS = [
+      'image/foto1.jpg',
+      'image/foto2.jpg',
+      'image/foto3.jpg',
+      'image/foto4.jpg',
+      'image/foto5.jpg',
+      'image/foto6.jpg'
     ];
 
     const PHRASES = [
@@ -121,19 +121,19 @@
     ];
 
     // =========================================================================
-    //  2. CONFIGURACIÓN DE ESCENA, CÁMARA, RENDERER Y ORBITCONTROLS
+    //  2. ESCENA, CÁMARA, RENDERER Y ORBITCONTROLS
     // =========================================================================
     const container = document.getElementById('scene-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x040108, 0.012);
+    scene.fog = new THREE.FogExp2(0x030107, 0.011);
 
     const camera = new THREE.PerspectiveCamera(
       55,
       window.innerWidth / window.innerHeight,
       0.1,
-      400
+      450
     );
-    camera.position.set(0, 7.5, 21);
+    camera.position.set(0, 7.2, 22);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -141,7 +141,7 @@
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x040108, 1);
+    renderer.setClearColor(0x030107, 1);
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -149,12 +149,12 @@
     controls.dampingFactor = 0.05;
     controls.enablePan = false;
     controls.minDistance = 5;
-    controls.maxDistance = 42;
-    controls.target.set(0, 1.5, 0);
+    controls.maxDistance = 45;
+    controls.target.set(0, 0.5, 0);
     controls.update();
 
     // =========================================================================
-    //  3. UTILIDAD: TEXTURA DE PARTÍCULA BRILLANTE
+    //  3. UTILIDAD: TEXTURA DE PARTÍCULA BRILLANTE (GLOW SUAVE)
     // =========================================================================
     function createGlowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,42,133,0.6)') {
       const size = 64;
@@ -174,10 +174,10 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    const particleGlow = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,120,190,0.55)');
+    const particleGlow = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,110,190,0.58)');
 
     // =========================================================================
-    //  4. CAMPO ESTELAR PROFUNDO
+    //  4. CAMPO ESTELAR PROFUNDO (ENVUELVE TODA LA ESFERA 3D)
     // =========================================================================
     function createStarfield() {
       const count = 4200;
@@ -186,11 +186,11 @@
 
       const cWhite = new THREE.Color('#fff5eb');
       const cPink = new THREE.Color('#ff85c0');
-      const cBlue = new THREE.Color('#d8c8ff');
+      const cLilac = new THREE.Color('#d8b4fe');
 
       for (let i = 0; i < count; i++) {
         const i3 = i * 3;
-        const r = 45 + Math.random() * 140;
+        const r = 48 + Math.random() * 145;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
 
@@ -199,7 +199,7 @@
         positions[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
         const pick = Math.random();
-        const starColor = pick < 0.7 ? cWhite : pick < 0.88 ? cPink : cBlue;
+        const starColor = pick < 0.7 ? cWhite : pick < 0.88 ? cPink : cLilac;
         colors[i3]     = starColor.r;
         colors[i3 + 1] = starColor.g;
         colors[i3 + 2] = starColor.b;
@@ -227,100 +227,72 @@
     const starfield = createStarfield();
 
     // =========================================================================
-    //  5. GALAXIA EN ESPIRAL
+    //  5. AGUJERO NEGRO CON DISCO DE ACRECIÓN Y CHORROS RELATIVISTAS (QUÁSAR)
     // =========================================================================
-    function createSpiralGalaxy() {
-      const count = 9000;
-      const radius = 14.5;
-      const branches = 4;
-      const spin = 1.65;
-      const randomness = 0.6;
-      const randomnessPower = 2.8;
+    const blackHoleGroup = new THREE.Group();
+    blackHoleGroup.rotation.z = 0.14; // Ligera inclinación cinematográfica
+    blackHoleGroup.rotation.x = 0.08;
+    scene.add(blackHoleGroup);
+
+    // 5a. Esfera negra central (Horizonte de sucesos)
+    const eventHorizonRadius = 1.65;
+    const blackHoleGeo = new THREE.SphereGeometry(eventHorizonRadius, 64, 64);
+    const blackHoleMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const blackHoleCore = new THREE.Mesh(blackHoleGeo, blackHoleMat);
+    blackHoleGroup.add(blackHoleCore);
+
+    // Halo de fotones luminoso rodeando la esfera negra
+    const photonRingGeo = new THREE.RingGeometry(eventHorizonRadius + 0.02, eventHorizonRadius + 0.42, 64);
+    const photonRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffe4f3,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const photonRing = new THREE.Mesh(photonRingGeo, photonRingMat);
+    blackHoleGroup.add(photonRing);
+
+    // 5b. Disco de acreción espiral (blanco cálido -> rosa -> magenta)
+    function createAccretionDisk() {
+      const count = 9500;
+      const innerR = eventHorizonRadius + 0.25;
+      const outerR = 13.5;
+      const branches = 5;
+      const spin = 1.45;
 
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
 
-      const colorCore = new THREE.Color('#fff1df');
-      const colorMid = new THREE.Color('#ff2a85');
-      const colorOuter = new THREE.Color('#b012a8');
+      const cWhite = new THREE.Color('#fff5fb');
+      const cPink = new THREE.Color('#ff2a85');
+      const cMagenta = new THREE.Color('#9c12b5');
 
       for (let i = 0; i < count; i++) {
         const i3 = i * 3;
-        const r = Math.random() * radius;
-        const spinAngle = r * spin;
+        const t = Math.pow(Math.random(), 1.45); // Mayor densidad cerca del centro
+        const r = innerR + t * (outerR - innerR);
         const branchAngle = ((i % branches) / branches) * Math.PI * 2;
+        const spinAngle = r * spin;
 
-        const randX = Math.pow(Math.random(), randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * randomness * (0.4 + r * 0.12);
-        const randY = Math.pow(Math.random(), randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * randomness * 0.55;
-        const randZ = Math.pow(Math.random(), randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * randomness * (0.4 + r * 0.12);
+        const spread = (Math.random() - 0.5) * (0.45 + t * 0.85);
+        const angle = branchAngle + spinAngle + spread;
 
-        positions[i3]     = Math.cos(branchAngle + spinAngle) * r + randX;
-        positions[i3 + 1] = randY - 2.2;
-        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * r + randZ;
+        // Grosor vertical fino en el centro y ligeramente abierto hacia afuera
+        const ySpread = (Math.random() - 0.5) * (0.18 + t * 0.95);
 
-        const ratio = r / radius;
-        const mixed = new THREE.Color();
-        if (ratio < 0.35) {
-          mixed.lerpColors(colorCore, colorMid, ratio / 0.35);
+        positions[i3]     = Math.cos(angle) * r;
+        positions[i3 + 1] = ySpread;
+        positions[i3 + 2] = Math.sin(angle) * r;
+
+        const col = new THREE.Color();
+        if (t < 0.28) {
+          col.lerpColors(cWhite, cPink, t / 0.28);
         } else {
-          mixed.lerpColors(colorMid, colorOuter, (ratio - 0.35) / 0.65);
+          col.lerpColors(cPink, cMagenta, (t - 0.28) / 0.72);
         }
 
-        colors[i3]     = mixed.r;
-        colors[i3 + 1] = mixed.g;
-        colors[i3 + 2] = mixed.b;
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-      const mat = new THREE.PointsMaterial({
-        size: 0.24,
-        map: particleGlow,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.92,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-
-      const galaxy = new THREE.Points(geo, mat);
-      scene.add(galaxy);
-      return galaxy;
-    }
-
-    const galaxy = createSpiralGalaxy();
-
-    // =========================================================================
-    //  6. CORAZÓN 3D DE PARTÍCULAS
-    // =========================================================================
-    function createParticleHeart() {
-      const count = 1100;
-      const positions = new Float32Array(count * 3);
-      const colors = new Float32Array(count * 3);
-
-      const cHotPink = new THREE.Color('#ff2a85');
-      const cWarmWhite = new THREE.Color('#fff0f6');
-      const cMagenta = new THREE.Color('#e040fb');
-
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const t = Math.random() * Math.PI * 2;
-        const u = Math.random();
-        const scale = 0.22 * (0.75 + Math.pow(u, 0.35) * 0.35);
-
-        const x = 16 * Math.pow(Math.sin(t), 3);
-        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-        const zThickness = (1 - Math.abs(Math.sin(t)) * 0.25) * 3.2;
-        const z = (Math.random() - 0.5) * 2 * zThickness * (1 - u * 0.35);
-
-        positions[i3]     = x * scale;
-        positions[i3 + 1] = y * scale;
-        positions[i3 + 2] = z * scale;
-
-        const pick = Math.random();
-        const col = pick < 0.5 ? cHotPink : pick < 0.8 ? cMagenta : cWarmWhite;
         colors[i3]     = col.r;
         colors[i3 + 1] = col.g;
         colors[i3 + 2] = col.b;
@@ -331,28 +303,94 @@
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
       const mat = new THREE.PointsMaterial({
-        size: 0.34,
+        size: 0.26,
         map: particleGlow,
         vertexColors: true,
         transparent: true,
-        opacity: 0.96,
+        opacity: 0.95,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
 
-      const heart = new THREE.Points(geo, mat);
-      heart.position.set(0, 3.0, 0);
-      scene.add(heart);
-      return heart;
+      const disk = new THREE.Points(geo, mat);
+      blackHoleGroup.add(disk);
+      return disk;
     }
 
-    const heart = createParticleHeart();
+    const accretionDisk = createAccretionDisk();
+
+    // 5c. Dos chorros relativistas verticales (polos norte y sur)
+    function createRelativisticJets() {
+      const jetCount = 2600;
+      const jetHeight = 16.5;
+      const positions = new Float32Array(jetCount * 3);
+      const colors = new Float32Array(jetCount * 3);
+      const meta = []; // Guardar velocidad y dirección para animar el flujo
+
+      const cCore = new THREE.Color('#ffffff');
+      const cPink = new THREE.Color('#ff55b8');
+      const cMagenta = new THREE.Color('#c026d3');
+
+      for (let i = 0; i < jetCount; i++) {
+        const i3 = i * 3;
+        const dir = i % 2 === 0 ? 1 : -1; // Arriba (+1) y abajo (-1)
+        const progress = Math.random();   // 0 cerca del polo, 1 en la punta
+        const y = dir * (eventHorizonRadius * 0.75 + progress * jetHeight);
+
+        // Cono estrecho que se abre suavemente al alejarse
+        const coneRadius = (0.06 + Math.pow(progress, 1.35) * 1.85) * Math.sqrt(Math.random());
+        const angle = Math.random() * Math.PI * 2;
+
+        positions[i3]     = Math.cos(angle) * coneRadius;
+        positions[i3 + 1] = y;
+        positions[i3 + 2] = Math.sin(angle) * coneRadius;
+
+        const col = new THREE.Color();
+        if (progress < 0.35) {
+          col.lerpColors(cCore, cPink, progress / 0.35);
+        } else {
+          col.lerpColors(cPink, cMagenta, (progress - 0.35) / 0.65);
+        }
+
+        colors[i3]     = col.r;
+        colors[i3 + 1] = col.g;
+        colors[i3 + 2] = col.b;
+
+        meta.push({
+          dir,
+          progress,
+          angle,
+          radialFactor: Math.sqrt(Math.random()),
+          speed: 0.25 + Math.random() * 0.45
+        });
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.3,
+        map: particleGlow,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const jets = new THREE.Points(geo, mat);
+      blackHoleGroup.add(jets);
+      return { jets, meta, jetHeight };
+    }
+
+    const relativisticJets = createRelativisticJets();
 
     // =========================================================================
-    //  7. ANILLO ORBITAL CON 6 MARCOS CIRCULARES PARA FOTOS
+    //  6. ANILLO ORBITAL CON 6 MARCOS CIRCULARES (CARGA LOCAL image/ SIN DEFORMAR)
     // =========================================================================
     function createFallbackPhotoTexture(index) {
-      const size = 256;
+      const size = 512;
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
@@ -364,54 +402,86 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.font = 'bold 28px sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.font = 'bold 42px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`Foto ${index + 1}`, size / 2, size / 2);
+      ctx.fillText(`foto${index + 1}.jpg`, size / 2, size / 2);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
+    // Recorta automáticamente cualquier imagen (horizontal o vertical) a un cuadrado centrado
+    // (equivalente a CSS object-fit: cover) para que nunca se deforme dentro del círculo
+    function createCroppedCircleTexture(image) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const imgW = image.naturalWidth || image.width;
+      const imgH = image.naturalHeight || image.height;
+      const minSide = Math.min(imgW, imgH);
+      const sx = (imgW - minSide) / 2;
+      const sy = (imgH - minSide) / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.drawImage(image, sx, sy, minSide, minSide, 0, 0, size, size);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      return tex;
+    }
+
     function createOrbitingPhotos() {
       const group = new THREE.Group();
-      group.position.set(0, 2.8, 0);
+      group.position.set(0, 0.3, 0);
       group.rotation.z = 0.14;
-      group.rotation.x = 0.12;
+      group.rotation.x = 0.08;
 
       const loader = new THREE.TextureLoader();
-      loader.setCrossOrigin('anonymous');
+      const orbitRadius = 9.0;
+      const frameRadius = 1.25;
 
-      const orbitRadius = 8.4;
-      const frameRadius = 1.15;
-
-      PHOTO_URLS.forEach((url, index) => {
-        const angle = (index / PHOTO_URLS.length) * Math.PI * 2;
+      PHOTO_PATHS.forEach((path, index) => {
+        const angle = (index / PHOTO_PATHS.length) * Math.PI * 2;
         const holder = new THREE.Group();
 
-        const photoGeo = new THREE.CircleGeometry(frameRadius, 48);
-        const fallbackTex = createFallbackPhotoTexture(index);
+        const photoGeo = new THREE.CircleGeometry(frameRadius, 64);
         const photoMat = new THREE.MeshBasicMaterial({
-          map: fallbackTex,
+          map: createFallbackPhotoTexture(index),
           side: THREE.DoubleSide
         });
 
+        // Carga la ruta relativa desde la carpeta image/ al lado de index.html
         loader.load(
-          url,
-          (tex) => {
-            tex.colorSpace = THREE.SRGBColorSpace;
-            photoMat.map = tex;
+          path,
+          (loadedTex) => {
+            const croppedTex = createCroppedCircleTexture(loadedTex.image);
+            photoMat.map = croppedTex;
             photoMat.needsUpdate = true;
+            loadedTex.dispose();
           },
           undefined,
-          () => {}
+          () => {
+            // Si aún no existe el archivo en image/, muestra el marcador "fotoX.jpg"
+          }
         );
 
         const photoMesh = new THREE.Mesh(photoGeo, photoMat);
 
-        const ringGeo = new THREE.RingGeometry(frameRadius, frameRadius + 0.13, 48);
+        // Borde luminoso rosa neón
+        const ringGeo = new THREE.RingGeometry(frameRadius, frameRadius + 0.14, 64);
         const ringMat = new THREE.MeshBasicMaterial({
           color: 0xff5ca8,
           side: THREE.DoubleSide,
@@ -420,12 +490,13 @@
         });
         const ringMesh = new THREE.Mesh(ringGeo, ringMat);
 
-        const haloGeo = new THREE.RingGeometry(frameRadius + 0.13, frameRadius + 0.34, 48);
+        // Halo exterior difuminado
+        const haloGeo = new THREE.RingGeometry(frameRadius + 0.14, frameRadius + 0.38, 64);
         const haloMat = new THREE.MeshBasicMaterial({
           color: 0xe040fb,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.32,
+          opacity: 0.34,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         });
@@ -434,12 +505,12 @@
         holder.add(photoMesh, ringMesh, haloMesh);
         holder.position.set(
           Math.cos(angle) * orbitRadius,
-          Math.sin(angle * 2) * 0.45,
+          Math.sin(angle * 2) * 0.6,
           Math.sin(angle) * orbitRadius
         );
 
         holder.rotation.y = -angle + Math.PI / 2;
-        holder.rotation.x = -0.22;
+        holder.rotation.x = -0.18;
 
         group.add(holder);
       });
@@ -451,7 +522,7 @@
     const photoOrbit = createOrbitingPhotos();
 
     // =========================================================================
-    //  8. 15 FRASES FLOTANDO EN DISTRIBUCIÓN ESFÉRICA UNIFORME
+    //  7. 15 FRASES FLOTANDO EN DISTRIBUCIÓN ESFÉRICA UNIFORME (FIBONACCI)
     // =========================================================================
     function createTextSprite(text) {
       const canvas = document.createElement('canvas');
@@ -497,7 +568,7 @@
 
     function createFloatingPhrases() {
       const group = new THREE.Group();
-      group.position.set(0, 2.5, 0);
+      group.position.set(0, 0.5, 0);
 
       const n = PHRASES.length;
       const goldenAngle = Math.PI * (3 - Math.sqrt(5));
@@ -508,7 +579,7 @@
         const radiusAtY = Math.sqrt(1 - y * y);
         const theta = goldenAngle * i;
 
-        const r = 12.2 + (i % 2) * 1.8;
+        const r = 13.0 + (i % 2) * 1.9;
         sprite.position.set(
           Math.cos(theta) * radiusAtY * r,
           y * (r * 0.62),
@@ -525,22 +596,41 @@
     const phrasesGroup = createFloatingPhrases();
 
     // =========================================================================
-    //  9. BUCLE DE ANIMACIÓN Y RESPONSIVE
+    //  8. BUCLE DE ANIMACIÓN Y RESPONSIVE
     // =========================================================================
     const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
 
-      galaxy.rotation.y = t * 0.08;
+      // Orientar el anillo de fotones siempre hacia la cámara
+      photonRing.quaternion.copy(camera.quaternion);
 
-      const beat = 1 + Math.sin(t * 2.6) * 0.045 + Math.sin(t * 5.2) * 0.018;
-      heart.scale.set(beat, beat, beat);
-      heart.rotation.y = Math.sin(t * 0.45) * 0.25;
-      heart.position.y = 3.0 + Math.sin(t * 1.2) * 0.22;
+      // Rotación del disco de acreción alrededor del agujero negro
+      accretionDisk.rotation.y += dt * 0.16;
 
-      photoOrbit.rotation.y = t * 0.14;
+      // Flujo continuo de partículas en los chorros relativistas (polos)
+      const jetPos = relativisticJets.jets.geometry.attributes.position.array;
+      for (let i = 0; i < relativisticJets.meta.length; i++) {
+        const m = relativisticJets.meta[i];
+        m.progress += m.speed * dt;
+        if (m.progress > 1) m.progress -= 1;
+
+        const i3 = i * 3;
+        const y = m.dir * (eventHorizonRadius * 0.75 + m.progress * relativisticJets.jetHeight);
+        const coneRadius = (0.06 + Math.pow(m.progress, 1.35) * 1.85) * m.radialFactor;
+        const spinAngle = m.angle + t * 0.6;
+
+        jetPos[i3]     = Math.cos(spinAngle) * coneRadius;
+        jetPos[i3 + 1] = y;
+        jetPos[i3 + 2] = Math.sin(spinAngle) * coneRadius;
+      }
+      relativisticJets.jets.geometry.attributes.position.needsUpdate = true;
+
+      // Órbita de las fotos y movimiento suave de las frases y estrellas
+      photoOrbit.rotation.y = t * 0.13;
       phrasesGroup.rotation.y = -t * 0.025;
       starfield.rotation.y = t * 0.008;
 
