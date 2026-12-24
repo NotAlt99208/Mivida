@@ -40,6 +40,44 @@
     }
 
     /* =========================================================================
+       BOTÓN DISCRETO DE MÚSICA (ESQUINA SUPERIOR DERECHA)
+       ========================================================================= */
+    #music-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 50;
+      font-family: 'Cinzel', 'Cormorant Garamond', serif;
+      font-size: clamp(0.65rem, 1.8vw, 0.74rem);
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255, 250, 244, 0.88);
+      background: rgba(12, 6, 22, 0.5);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(245, 230, 200, 0.42);
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 1.2s ease 0.6s, visibility 1.2s ease 0.6s, background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    #music-toggle.is-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #music-toggle:hover {
+      background: rgba(245, 230, 200, 0.14);
+      border-color: rgba(245, 230, 200, 0.9);
+    }
+
+    /* =========================================================================
        PANTALLA DE BIENVENIDA MINIMALISTA
        ========================================================================= */
     #intro-screen {
@@ -141,9 +179,9 @@
     }
 
     /* =========================================================================
-       MODAL MINIMALISTA PARA VER FOTOS AMPLIADAS
+       MODALES MINIMALISTAS (FOTOS Y CARTA SECRETA)
        ========================================================================= */
-    #photo-modal {
+    .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 200;
@@ -151,7 +189,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(4, 1, 10, 0.72);
+      background: rgba(4, 1, 10, 0.74);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       opacity: 0;
@@ -160,7 +198,7 @@
       transition: opacity 0.45s ease, visibility 0.45s ease;
     }
 
-    #photo-modal.is-open {
+    .modal-backdrop.is-open {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
@@ -182,7 +220,7 @@
       transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    #photo-modal.is-open .modal-card {
+    .modal-backdrop.is-open .modal-card {
       transform: scale(1) translateY(0);
     }
 
@@ -232,7 +270,7 @@
       margin-bottom: 20px;
     }
 
-    #close-modal-btn {
+    .modal-close-btn {
       font-family: 'Cinzel', serif;
       font-size: 0.72rem;
       letter-spacing: 0.28em;
@@ -246,9 +284,82 @@
       transition: background-color 0.3s ease, border-color 0.3s ease;
     }
 
-    #close-modal-btn:hover {
+    .modal-close-btn:hover {
       background: rgba(245, 230, 200, 0.12);
       border-color: rgba(245, 230, 200, 0.9);
+    }
+
+    /* Estilos específicos del modal de la carta secreta */
+    .letter-card {
+      max-width: 580px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      padding: 32px 28px 26px;
+      text-align: left;
+    }
+
+    .letter-header {
+      text-align: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(245, 230, 200, 0.2);
+    }
+
+    .letter-eyebrow {
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.32em;
+      color: rgba(255, 182, 193, 0.8);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .letter-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.15rem, 3.2vw, 1.5rem);
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      color: rgba(255, 250, 244, 0.96);
+    }
+
+    .letter-body {
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      padding-right: 10px;
+      margin-bottom: 22px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.08rem, 2.8vw, 1.24rem);
+      line-height: 1.72;
+      color: rgba(255, 246, 242, 0.9);
+      touch-action: pan-y;
+    }
+
+    .letter-body p {
+      margin-bottom: 14px;
+    }
+
+    .letter-signature {
+      margin-top: 20px;
+      font-style: italic;
+      text-align: right;
+      color: rgba(245, 230, 200, 0.9);
+    }
+
+    .letter-body::-webkit-scrollbar {
+      width: 5px;
+    }
+    .letter-body::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 99px;
+    }
+    .letter-body::-webkit-scrollbar-thumb {
+      background: rgba(245, 230, 200, 0.32);
+      border-radius: 99px;
+    }
+
+    .letter-footer {
+      text-align: center;
     }
   </style>
 
@@ -262,6 +373,12 @@
   </script>
 </head>
 <body>
+
+  <!-- Música de fondo (coloca musica.mp3 en la raíz junto a index.html) -->
+  <audio id="bgMusic" src="musica.mp3" loop preload="auto"></audio>
+
+  <!-- Control discreto de música en la esquina superior derecha -->
+  <button id="music-toggle" type="button" aria-label="Pausar o reanudar música">♪ Música: ON</button>
 
   <!-- Pantalla de bienvenida -->
   <div id="intro-screen">
@@ -279,7 +396,7 @@
   </div>
 
   <!-- Modal minimalista para foto ampliada -->
-  <div id="photo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-caption">
+  <div id="photo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-caption">
     <div class="modal-card">
       <div class="modal-img-wrap">
         <img id="modal-img" src="" alt="Recuerdo ampliado" />
@@ -287,7 +404,48 @@
       </div>
       <p id="modal-caption"></p>
       <p id="modal-date"></p>
-      <button id="close-modal-btn" type="button">Cerrar</button>
+      <button id="close-modal-btn" class="modal-close-btn" type="button">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Modal editorial para la carta secreta al tocar el corazón 3D -->
+  <div id="letter-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+    <div class="modal-card letter-card">
+      <div class="letter-header">
+        <p class="letter-eyebrow">Una carta secreta</p>
+        <h2 id="letter-title" class="letter-title">Feliz Navidad &amp; Aniversario</h2>
+      </div>
+
+      <div class="letter-body">
+        <!-- =================================================================
+             ESCRIBE AQUÍ TU CARTA DE NAVIDAD / ANIVERSARIO (Puedes añadir
+             todos los párrafos <p>...</p> que quieras, el modal tiene scroll)
+             ================================================================= -->
+        <p>Mi amor,</p>
+        <p>
+          Si llegaste hasta aquí y tocaste el corazón en el centro de nuestro universo,
+          es porque quería dejarte un pequeño rincón solo nuestro, lejos del ruido del mundo,
+          donde pudiera recordarte lo mucho que significas para mí.
+        </p>
+        <p>
+          Cada año, cada risa y cada plan sencillo a tu lado ha sido mi parte favorita
+          de la vida. Gracias por tu paciencia, por tu luz y por acompañarme en cada paso
+          durante estos casi tres años juntos.
+        </p>
+        <p>
+          Feliz Navidad y feliz aniversario. Que nos sigan esperando infinitas galaxias,
+          nuevos recuerdos y mil motivos más para seguir eligiéndonos cada día.
+        </p>
+        <p class="letter-signature">
+          Con todo mi amor,<br />
+          Siempre tuyo.
+        </p>
+        <!-- ==================== FIN DE LA CARTA ==================== -->
+      </div>
+
+      <div class="letter-footer">
+        <button id="close-letter-btn" class="modal-close-btn" type="button">Cerrar</button>
+      </div>
     </div>
   </div>
 
@@ -310,7 +468,6 @@
       'image/foto6.jpg'
     ];
 
-    // Frase y fecha que aparecerán al tocar cada foto
     const PHOTO_DETAILS = [
       { caption: 'El momento en que todo empezó a brillar.', date: 'Recuerdo I' },
       { caption: 'Tu sonrisa es mi lugar favorito del universo.', date: 'Recuerdo II' },
@@ -505,7 +662,6 @@
       createStarLayer(800,  80, 220, 3.1, 0.92)
     ];
 
-    // Polvo estelar cercano (radio 5 a 25) para efecto parallax real al girar
     function createNearbyParallaxDust() {
       const count = 200;
       const positions = new Float32Array(count * 3);
@@ -555,7 +711,6 @@
 
     const nearDust = createNearbyParallaxDust();
 
-    // Estrellas fugaces ocasionales (líneas finas luminosas en diagonal)
     const shootingStars = [];
     function spawnShootingStar() {
       const start = new THREE.Vector3(
@@ -817,7 +972,7 @@
     const relativisticJets = createRelativisticJets();
 
     // =========================================================================
-    //  7. CORAZÓN 3D DE PARTÍCULAS FLOTANDO SOBRE EL AGUJERO NEGRO
+    //  7. CORAZÓN 3D DE PARTÍCULAS + ESFERA INVISIBLE DE COLISIÓN (RAYCASTER)
     // =========================================================================
     function createParticleHeart() {
       const count = 1400;
@@ -872,6 +1027,18 @@
     }
 
     const heart = createParticleHeart();
+
+    // Esfera invisible de colisión alrededor del corazón para facilitar el toque en celular
+    const heartHitbox = new THREE.Mesh(
+      new THREE.SphereGeometry(3.4, 16, 16),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      })
+    );
+    heartHitbox.userData = { isHeart: true };
+    heart.add(heartHitbox);
 
     // =========================================================================
     //  8. PLANETAS Y LUNAS 3D CON TEXTURAS PROCEDURALES
@@ -1032,7 +1199,7 @@
     createPlanetsAndMoons();
 
     // =========================================================================
-    //  9. FOTOS ORBITALES + RAYCASTER PARA AMPLIARLAS AL HACER CLIC / TOCAR
+    //  9. FOTOS ORBITALES + RAYCASTER (FOTOS Y CORAZÓN SECRETO)
     // =========================================================================
     function createFallbackPhotoTexture(index) {
       const size = 512;
@@ -1162,15 +1329,20 @@
 
     const photoOrbit = createOrbitingPhotos();
 
-    // Modal y lógica de clic/toque con THREE.Raycaster
+    // Modales y lógica de Raycaster
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const clickableTargets = [...clickablePhotoMeshes, heartHitbox];
+
     const photoModal = document.getElementById('photo-modal');
     const modalImg = document.getElementById('modal-img');
     const modalFallback = document.getElementById('modal-fallback');
     const modalCaption = document.getElementById('modal-caption');
     const modalDate = document.getElementById('modal-date');
     const closeModalBtn = document.getElementById('close-modal-btn');
+
+    const letterModal = document.getElementById('letter-modal');
+    const closeLetterBtn = document.getElementById('close-letter-btn');
 
     let isModalOpen = false;
     let pointerDownPos = { x: 0, y: 0 };
@@ -1193,20 +1365,31 @@
       photoModal.classList.add('is-open');
     }
 
-    function closePhotoModal() {
+    function openLetterModal() {
+      isModalOpen = true;
+      controls.enabled = false;
+      letterModal.classList.add('is-open');
+    }
+
+    function closeAllModals() {
       isModalOpen = false;
       photoModal.classList.remove('is-open');
+      letterModal.classList.remove('is-open');
       if (hasEntered) {
         controls.enabled = true;
       }
     }
 
-    closeModalBtn.addEventListener('click', closePhotoModal);
+    closeModalBtn.addEventListener('click', closeAllModals);
+    closeLetterBtn.addEventListener('click', closeAllModals);
     photoModal.addEventListener('click', (e) => {
-      if (e.target === photoModal) closePhotoModal();
+      if (e.target === photoModal) closeAllModals();
+    });
+    letterModal.addEventListener('click', (e) => {
+      if (e.target === letterModal) closeAllModals();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isModalOpen) closePhotoModal();
+      if (e.key === 'Escape' && isModalOpen) closeAllModals();
     });
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -1216,7 +1399,6 @@
 
     renderer.domElement.addEventListener('pointerup', (e) => {
       if (!hasEntered || isModalOpen) return;
-      // Ignorar si fue un arrastre largo para girar la cámara
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
       if (Math.hypot(dx, dy) > 8) return;
@@ -1226,20 +1408,24 @@
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
       raycaster.setFromCamera(pointer, camera);
-      const intersects = raycaster.intersectObjects(clickablePhotoMeshes, false);
+      const intersects = raycaster.intersectObjects(clickableTargets, false);
       if (intersects.length > 0) {
-        openPhotoModal(intersects[0].object.userData);
+        const hitData = intersects[0].object.userData;
+        if (hitData.isHeart) {
+          openLetterModal();
+        } else {
+          openPhotoModal(hitData);
+        }
       }
     });
 
-    // Cursor tipo mano cuando se pasa por encima de una foto en PC
     renderer.domElement.addEventListener('pointermove', (e) => {
       if (!hasEntered || isModalOpen) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(clickablePhotoMeshes, false);
+      const hits = raycaster.intersectObjects(clickableTargets, false);
       container.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
     });
 
@@ -1311,7 +1497,6 @@
         const radiusAtY = Math.sqrt(Math.max(0.08, 1 - y * y * 0.65));
         const theta = goldenAngle * i;
 
-        // Radio mínimo > 18 para despejar el agujero negro y los marcos de fotos
         const r = 18.5 + (i % 3) * 1.4;
         sprite.position.set(
           Math.cos(theta) * radiusAtY * r,
@@ -1330,7 +1515,7 @@
     }
 
     // =========================================================================
-    //  11. TRANSICIÓN DE ENTRADA (BOTÓN -> FADE-OUT + FLY-IN + FADE-IN 3S)
+    //  11. TRANSICIÓN DE ENTRADA Y CONTROL DE MÚSICA DE FONDO
     // =========================================================================
     let hasEntered = false;
     let enterTime = 0;
@@ -1339,6 +1524,12 @@
     const introScreen = document.getElementById('intro-screen');
     const enterBtn = document.getElementById('enter-btn');
     const uiOverlay = document.getElementById('ui-overlay');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggle = document.getElementById('music-toggle');
+
+    function updateMusicLabel(isPlaying) {
+      musicToggle.textContent = isPlaying ? '♪ Música: ON' : '♪ Música: OFF';
+    }
 
     enterBtn.addEventListener('click', () => {
       if (hasEntered) return;
@@ -1346,6 +1537,24 @@
       enterTime = clock.elapsedTime;
       introScreen.classList.add('is-hidden');
       uiOverlay.classList.add('is-visible');
+      musicToggle.classList.add('is-visible');
+
+      bgMusic.volume = 0.4;
+      bgMusic.play().then(() => {
+        updateMusicLabel(true);
+      }).catch(() => {
+        updateMusicLabel(false);
+      });
+    });
+
+    musicToggle.addEventListener('click', () => {
+      if (bgMusic.paused) {
+        bgMusic.volume = 0.4;
+        bgMusic.play().then(() => updateMusicLabel(true)).catch(() => {});
+      } else {
+        bgMusic.pause();
+        updateMusicLabel(false);
+      }
     });
 
     // =========================================================================
@@ -1379,7 +1588,6 @@
         }
       }
 
-      // Estrellas fugaces ocasionales
       if (t >= nextShootingStarTime) {
         spawnShootingStar();
         nextShootingStarTime = t + 3.2 + Math.random() * 4.5;
@@ -1400,10 +1608,8 @@
         s.mat.opacity = Math.sin(lifeRatio * Math.PI) * 0.85;
       }
 
-      // Rotación sutil del polvo cercano (parallax)
       nearDust.rotation.y = -t * 0.015;
 
-      // Rotación de planetas y lunas
       for (const body of celestialBodies) {
         body.mesh.rotation.y += dt * body.speed;
       }
