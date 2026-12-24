@@ -16,7 +16,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #030107;
+      background: #020005;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #fff;
       touch-action: none;
@@ -36,7 +36,7 @@
 
     .ui-overlay {
       position: fixed;
-      bottom: 28px;
+      bottom: 26px;
       left: 50%;
       transform: translateX(-50%);
       text-align: center;
@@ -55,7 +55,7 @@
       color: #ffffff;
       text-shadow:
         0 0 12px rgba(255, 42, 133, 0.85),
-        0 0 28px rgba(217, 70, 239, 0.55);
+        0 0 28px rgba(77, 166, 255, 0.55);
       margin-bottom: 6px;
     }
 
@@ -125,15 +125,15 @@
     // =========================================================================
     const container = document.getElementById('scene-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x030107, 0.011);
+    scene.fog = new THREE.FogExp2(0x020005, 0.0032);
 
     const camera = new THREE.PerspectiveCamera(
       55,
       window.innerWidth / window.innerHeight,
       0.1,
-      450
+      600
     );
-    camera.position.set(0, 7.2, 22);
+    camera.position.set(0, 8.2, 24.5);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -141,7 +141,8 @@
     });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x030107, 1);
+    renderer.setClearColor(0x020005, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -149,14 +150,14 @@
     controls.dampingFactor = 0.05;
     controls.enablePan = false;
     controls.minDistance = 5;
-    controls.maxDistance = 45;
-    controls.target.set(0, 0.5, 0);
+    controls.maxDistance = 65;
+    controls.target.set(0, 1.8, 0);
     controls.update();
 
     // =========================================================================
-    //  3. UTILIDAD: TEXTURA DE PARTÍCULA BRILLANTE (GLOW SUAVE)
+    //  3. UTILIDAD: TEXTURAS DE PARTÍCULA BRILLANTE Y NEBULOSA
     // =========================================================================
-    function createGlowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,42,133,0.6)') {
+    function createGlowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,105,180,0.5)') {
       const size = 64;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -174,23 +175,27 @@
       return new THREE.CanvasTexture(canvas);
     }
 
-    const particleGlow = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,110,190,0.58)');
+    const particleGlow = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,182,193,0.55)');
+    const nebulaGlow = createGlowTexture('rgba(147,112,219,0.22)', 'rgba(30,64,175,0.08)');
+    const coreFlashTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,210,230,0.65)');
 
     // =========================================================================
-    //  4. CAMPO ESTELAR PROFUNDO (ENVUELVE TODA LA ESFERA 3D)
+    //  4. CAMPO DE ESTRELLAS DENSO (6,500 ESTRELLAS EN MÚLTIPLES CAPAS + TWINKLE)
     // =========================================================================
-    function createStarfield() {
-      const count = 4200;
+    function createStarLayer(count, minR, maxR, size, baseOpacity) {
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
 
-      const cWhite = new THREE.Color('#fff5eb');
-      const cPink = new THREE.Color('#ff85c0');
-      const cLilac = new THREE.Color('#d8b4fe');
+      const palette = [
+        new THREE.Color('#ffffff'), // Blanco puro
+        new THREE.Color('#aaccff'), // Azul pálido
+        new THREE.Color('#ffe4b5'), // Dorado cálido
+        new THREE.Color('#ffb6c1')  // Rosa suave
+      ];
 
       for (let i = 0; i < count; i++) {
         const i3 = i * 3;
-        const r = 48 + Math.random() * 145;
+        const r = minR + Math.random() * (maxR - minR);
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
 
@@ -199,7 +204,7 @@
         positions[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
         const pick = Math.random();
-        const starColor = pick < 0.7 ? cWhite : pick < 0.88 ? cPink : cLilac;
+        const starColor = pick < 0.52 ? palette[0] : pick < 0.72 ? palette[1] : pick < 0.88 ? palette[2] : palette[3];
         colors[i3]     = starColor.r;
         colors[i3 + 1] = starColor.g;
         colors[i3 + 2] = starColor.b;
@@ -210,87 +215,153 @@
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
       const mat = new THREE.PointsMaterial({
-        size: 0.75,
+        size,
         map: particleGlow,
         vertexColors: true,
         transparent: true,
-        opacity: 0.9,
+        opacity: baseOpacity,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
 
-      const stars = new THREE.Points(geo, mat);
-      scene.add(stars);
-      return stars;
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+      return points;
     }
 
-    const starfield = createStarfield();
+    const starLayers = [
+      createStarLayer(3800, 80, 300, 0.85, 0.82), // Estrellas lejanas finas
+      createStarLayer(1900, 80, 260, 1.55, 0.9),  // Estrellas medias
+      createStarLayer(800,  80, 220, 2.5,  0.95)  // Estrellas brillantes (twinkle)
+    ];
 
     // =========================================================================
-    //  5. AGUJERO NEGRO CON DISCO DE ACRECIÓN Y CHORROS RELATIVISTAS (QUÁSAR)
+    //  5. POLVO CÓSMICO / NEBULOSA SUTIL (MORADO OSCURO Y AZUL PROFUNDO)
+    // =========================================================================
+    function createCosmicNebula() {
+      const count = 240;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+
+      const cDeepPurple = new THREE.Color('#3b0764');
+      const cDeepBlue = new THREE.Color('#172554');
+      const cSoftViolet = new THREE.Color('#581c87');
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const r = 65 + Math.random() * 145;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+
+        positions[i3]     = r * Math.sin(phi) * Math.cos(theta);
+        positions[i3 + 1] = r * Math.cos(phi) * 0.7;
+        positions[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+        const pick = Math.random();
+        const col = pick < 0.45 ? cDeepPurple : pick < 0.8 ? cDeepBlue : cSoftViolet;
+        colors[i3]     = col.r;
+        colors[i3 + 1] = col.g;
+        colors[i3 + 2] = col.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 48,
+        map: nebulaGlow,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const nebula = new THREE.Points(geo, mat);
+      scene.add(nebula);
+      return nebula;
+    }
+
+    const cosmicNebula = createCosmicNebula();
+
+    // =========================================================================
+    //  6. AGUJERO NEGRO TIPO QUÁSAR MULTICOLOR
     // =========================================================================
     const blackHoleGroup = new THREE.Group();
-    blackHoleGroup.rotation.z = 0.14; // Ligera inclinación cinematográfica
-    blackHoleGroup.rotation.x = 0.08;
+    blackHoleGroup.rotation.z = 0.22; // Inclinación estilo quásar diagonal
+    blackHoleGroup.rotation.x = 0.1;
     scene.add(blackHoleGroup);
 
-    // 5a. Esfera negra central (Horizonte de sucesos)
+    // 6a. Esfera negra central (Horizonte de sucesos)
     const eventHorizonRadius = 1.65;
     const blackHoleGeo = new THREE.SphereGeometry(eventHorizonRadius, 64, 64);
     const blackHoleMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
     const blackHoleCore = new THREE.Mesh(blackHoleGeo, blackHoleMat);
     blackHoleGroup.add(blackHoleCore);
 
-    // Halo de fotones luminoso rodeando la esfera negra
-    const photonRingGeo = new THREE.RingGeometry(eventHorizonRadius + 0.02, eventHorizonRadius + 0.42, 64);
-    const photonRingMat = new THREE.MeshBasicMaterial({
-      color: 0xffe4f3,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-    const photonRing = new THREE.Mesh(photonRingGeo, photonRingMat);
-    blackHoleGroup.add(photonRing);
+    // Halo blanco muy brillante en el núcleo (Sprite de resplandor)
+    const coreGlowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: coreFlashTex,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    coreGlowSprite.scale.set(7.2, 7.2, 1);
+    blackHoleGroup.add(coreGlowSprite);
 
-    // 5b. Disco de acreción espiral (blanco cálido -> rosa -> magenta)
+    // Luz puntual suave en el núcleo
+    const coreLight = new THREE.PointLight(0xffd6ec, 2.5, 25);
+    blackHoleGroup.add(coreLight);
+
+    // 6b. Disco de acreción multicolor denso (anillos concéntricos)
     function createAccretionDisk() {
-      const count = 9500;
-      const innerR = eventHorizonRadius + 0.25;
-      const outerR = 13.5;
+      const count = 16500;
+      const innerR = eventHorizonRadius + 0.18;
+      const outerR = 14.2;
       const branches = 5;
-      const spin = 1.45;
+      const spin = 1.55;
 
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
 
-      const cWhite = new THREE.Color('#fff5fb');
-      const cPink = new THREE.Color('#ff2a85');
-      const cMagenta = new THREE.Color('#9c12b5');
+      const cWhite = new THREE.Color('#ffffff');     // Núcleo interior
+      const cPastelPink = new THREE.Color('#ffb6c1'); // Anillo medio (rosa pastel)
+      const cHotPink = new THREE.Color('#ff69b4');    // Anillo medio (salmón / rosa vibrante)
+      const cBlue = new THREE.Color('#4da6ff');       // Borde exterior (azul eléctrico)
+      const cViolet = new THREE.Color('#9370db');     // Borde exterior (violeta suave)
 
       for (let i = 0; i < count; i++) {
         const i3 = i * 3;
-        const t = Math.pow(Math.random(), 1.45); // Mayor densidad cerca del centro
+        const t = Math.pow(Math.random(), 1.32);
         const r = innerR + t * (outerR - innerR);
         const branchAngle = ((i % branches) / branches) * Math.PI * 2;
         const spinAngle = r * spin;
 
-        const spread = (Math.random() - 0.5) * (0.45 + t * 0.85);
+        // Efecto de anillos concéntricos sutiles
+        const ringWave = Math.sin(r * 1.9) * 0.18;
+        const spread = (Math.random() - 0.5) * (0.42 + t * 0.95);
         const angle = branchAngle + spinAngle + spread;
 
-        // Grosor vertical fino en el centro y ligeramente abierto hacia afuera
-        const ySpread = (Math.random() - 0.5) * (0.18 + t * 0.95);
+        const ySpread = (Math.random() - 0.5) * (0.14 + t * 0.95) + ringWave * 0.25;
 
         positions[i3]     = Math.cos(angle) * r;
         positions[i3 + 1] = ySpread;
         positions[i3 + 2] = Math.sin(angle) * r;
 
         const col = new THREE.Color();
-        if (t < 0.28) {
-          col.lerpColors(cWhite, cPink, t / 0.28);
+        if (t < 0.22) {
+          col.lerpColors(cWhite, cPastelPink, t / 0.22);
+        } else if (t < 0.52) {
+          col.lerpColors(cPastelPink, cHotPink, (t - 0.22) / 0.30);
+        } else if (t < 0.78) {
+          col.lerpColors(cHotPink, cBlue, (t - 0.52) / 0.26);
         } else {
-          col.lerpColors(cPink, cMagenta, (t - 0.28) / 0.72);
+          col.lerpColors(cBlue, cViolet, (t - 0.78) / 0.22);
         }
 
         colors[i3]     = col.r;
@@ -303,7 +374,7 @@
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
       const mat = new THREE.PointsMaterial({
-        size: 0.26,
+        size: 0.24,
         map: particleGlow,
         vertexColors: true,
         transparent: true,
@@ -319,26 +390,25 @@
 
     const accretionDisk = createAccretionDisk();
 
-    // 5c. Dos chorros relativistas verticales (polos norte y sur)
+    // 6c. Dos chorros relativistas (blanco, rosa y dorado suave)
     function createRelativisticJets() {
-      const jetCount = 2600;
-      const jetHeight = 16.5;
+      const jetCount = 3200;
+      const jetHeight = 14.5;
       const positions = new Float32Array(jetCount * 3);
       const colors = new Float32Array(jetCount * 3);
-      const meta = []; // Guardar velocidad y dirección para animar el flujo
+      const meta = [];
 
-      const cCore = new THREE.Color('#ffffff');
-      const cPink = new THREE.Color('#ff55b8');
-      const cMagenta = new THREE.Color('#c026d3');
+      const cWhite = new THREE.Color('#ffffff');
+      const cPink = new THREE.Color('#ff85c0');
+      const cGold = new THREE.Color('#ffe4b5');
 
       for (let i = 0; i < jetCount; i++) {
         const i3 = i * 3;
-        const dir = i % 2 === 0 ? 1 : -1; // Arriba (+1) y abajo (-1)
-        const progress = Math.random();   // 0 cerca del polo, 1 en la punta
-        const y = dir * (eventHorizonRadius * 0.75 + progress * jetHeight);
+        const dir = i % 2 === 0 ? 1 : -1;
+        const progress = Math.random();
+        const y = dir * (eventHorizonRadius * 0.7 + progress * jetHeight);
 
-        // Cono estrecho que se abre suavemente al alejarse
-        const coneRadius = (0.06 + Math.pow(progress, 1.35) * 1.85) * Math.sqrt(Math.random());
+        const coneRadius = (0.05 + Math.pow(progress, 1.38) * 1.95) * Math.sqrt(Math.random());
         const angle = Math.random() * Math.PI * 2;
 
         positions[i3]     = Math.cos(angle) * coneRadius;
@@ -347,9 +417,9 @@
 
         const col = new THREE.Color();
         if (progress < 0.35) {
-          col.lerpColors(cCore, cPink, progress / 0.35);
+          col.lerpColors(cWhite, cPink, progress / 0.35);
         } else {
-          col.lerpColors(cPink, cMagenta, (progress - 0.35) / 0.65);
+          col.lerpColors(cPink, cGold, (progress - 0.35) / 0.65);
         }
 
         colors[i3]     = col.r;
@@ -370,11 +440,11 @@
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
       const mat = new THREE.PointsMaterial({
-        size: 0.3,
+        size: 0.28,
         map: particleGlow,
         vertexColors: true,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.9,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
@@ -387,7 +457,63 @@
     const relativisticJets = createRelativisticJets();
 
     // =========================================================================
-    //  6. ANILLO ORBITAL CON 6 MARCOS CIRCULARES (CARGA LOCAL image/ SIN DEFORMAR)
+    //  7. CORAZÓN 3D DE PARTÍCULAS FLOTANDO SOBRE EL AGUJERO NEGRO
+    // =========================================================================
+    function createParticleHeart() {
+      const count = 1300;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+
+      const cNeonPink = new THREE.Color('#ff2a85');
+      const cMagenta = new THREE.Color('#ff007f');
+      const cWhitePink = new THREE.Color('#ffe4f2');
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const t = Math.random() * Math.PI * 2;
+        const u = Math.random();
+        const scale = 0.2 * (0.75 + Math.pow(u, 0.35) * 0.35);
+
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        const zThickness = (1 - Math.abs(Math.sin(t)) * 0.25) * 3.0;
+        const z = (Math.random() - 0.5) * 2 * zThickness * (1 - u * 0.35);
+
+        positions[i3]     = x * scale;
+        positions[i3 + 1] = y * scale;
+        positions[i3 + 2] = z * scale;
+
+        const pick = Math.random();
+        const col = pick < 0.55 ? cNeonPink : pick < 0.85 ? cMagenta : cWhitePink;
+        colors[i3]     = col.r;
+        colors[i3 + 1] = col.g;
+        colors[i3 + 2] = col.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.34,
+        map: particleGlow,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.96,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const heart = new THREE.Points(geo, mat);
+      heart.position.set(0, 6.2, 0); // Flotando justo encima del agujero negro
+      scene.add(heart);
+      return heart;
+    }
+
+    const heart = createParticleHeart();
+
+    // =========================================================================
+    //  8. FOTOS ORBITALES (CARPETA image/, RECORTE CIRCULAR, SIEMPRE DE FRENTE)
     // =========================================================================
     function createFallbackPhotoTexture(index) {
       const size = 512;
@@ -398,11 +524,11 @@
 
       const grad = ctx.createLinearGradient(0, 0, size, size);
       grad.addColorStop(0, '#ff2a85');
-      grad.addColorStop(1, '#4a0072');
+      grad.addColorStop(1, '#4da6ff');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.font = 'bold 42px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -413,8 +539,6 @@
       return tex;
     }
 
-    // Recorta automáticamente cualquier imagen (horizontal o vertical) a un cuadrado centrado
-    // (equivalente a CSS object-fit: cover) para que nunca se deforme dentro del círculo
     function createCroppedCircleTexture(image) {
       const size = 512;
       const canvas = document.createElement('canvas');
@@ -443,14 +567,14 @@
       return tex;
     }
 
+    const photoHolders = [];
+
     function createOrbitingPhotos() {
       const group = new THREE.Group();
-      group.position.set(0, 0.3, 0);
-      group.rotation.z = 0.14;
-      group.rotation.x = 0.08;
+      group.position.set(0, 1.4, 0);
 
       const loader = new THREE.TextureLoader();
-      const orbitRadius = 9.0;
+      const orbitRadius = 9.4;
       const frameRadius = 1.25;
 
       PHOTO_PATHS.forEach((path, index) => {
@@ -463,7 +587,6 @@
           side: THREE.DoubleSide
         });
 
-        // Carga la ruta relativa desde la carpeta image/ al lado de index.html
         loader.load(
           path,
           (loadedTex) => {
@@ -473,30 +596,26 @@
             loadedTex.dispose();
           },
           undefined,
-          () => {
-            // Si aún no existe el archivo en image/, muestra el marcador "fotoX.jpg"
-          }
+          () => {}
         );
 
         const photoMesh = new THREE.Mesh(photoGeo, photoMat);
 
-        // Borde luminoso rosa neón
         const ringGeo = new THREE.RingGeometry(frameRadius, frameRadius + 0.14, 64);
         const ringMat = new THREE.MeshBasicMaterial({
-          color: 0xff5ca8,
+          color: 0xff69b4,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.95
+          opacity: 0.96
         });
         const ringMesh = new THREE.Mesh(ringGeo, ringMat);
 
-        // Halo exterior difuminado
-        const haloGeo = new THREE.RingGeometry(frameRadius + 0.14, frameRadius + 0.38, 64);
+        const haloGeo = new THREE.RingGeometry(frameRadius + 0.14, frameRadius + 0.36, 64);
         const haloMat = new THREE.MeshBasicMaterial({
-          color: 0xe040fb,
+          color: 0x9370db,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.34,
+          opacity: 0.35,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         });
@@ -505,14 +624,12 @@
         holder.add(photoMesh, ringMesh, haloMesh);
         holder.position.set(
           Math.cos(angle) * orbitRadius,
-          Math.sin(angle * 2) * 0.6,
+          Math.sin(angle * 2) * 0.75,
           Math.sin(angle) * orbitRadius
         );
 
-        holder.rotation.y = -angle + Math.PI / 2;
-        holder.rotation.x = -0.18;
-
         group.add(holder);
+        photoHolders.push(holder);
       });
 
       scene.add(group);
@@ -522,7 +639,7 @@
     const photoOrbit = createOrbitingPhotos();
 
     // =========================================================================
-    //  7. 15 FRASES FLOTANDO EN DISTRIBUCIÓN ESFÉRICA UNIFORME (FIBONACCI)
+    //  9. FRASES FLOTANTES (RADIO CENTRADO Y ELEVADO PARA NO TAPAR EL TÍTULO)
     // =========================================================================
     function createTextSprite(text) {
       const canvas = document.createElement('canvas');
@@ -561,28 +678,30 @@
       });
 
       const sprite = new THREE.Sprite(mat);
-      const scaleFactor = 0.011;
+      const scaleFactor = 0.0108;
       sprite.scale.set(canvas.width * scaleFactor, canvas.height * scaleFactor, 1);
       return sprite;
     }
 
     function createFloatingPhrases() {
       const group = new THREE.Group();
-      group.position.set(0, 0.5, 0);
+      group.position.set(0, 3.6, 0); // Elevado para dejar despejado el título inferior
 
       const n = PHRASES.length;
       const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
       PHRASES.forEach((text, i) => {
         const sprite = createTextSprite(text);
-        const y = 1 - (i / Math.max(1, n - 1)) * 2;
-        const radiusAtY = Math.sqrt(1 - y * y);
+        const yRaw = 1 - (i / Math.max(1, n - 1)) * 2; // De 1 a -1
+        // Limitamos el rango inferior para que ninguna frase baje demasiado
+        const y = Math.max(-0.52, yRaw);
+        const radiusAtY = Math.sqrt(Math.max(0.05, 1 - y * y * 0.7));
         const theta = goldenAngle * i;
 
-        const r = 13.0 + (i % 2) * 1.9;
+        const r = 11.4 + (i % 2) * 1.4; // Radio más centrado alrededor del agujero negro
         sprite.position.set(
           Math.cos(theta) * radiusAtY * r,
-          y * (r * 0.62),
+          y * 6.8,
           Math.sin(theta) * radiusAtY * r
         );
 
@@ -596,7 +715,7 @@
     const phrasesGroup = createFloatingPhrases();
 
     // =========================================================================
-    //  8. BUCLE DE ANIMACIÓN Y RESPONSIVE
+    //  10. BUCLE DE ANIMACIÓN Y RESPONSIVE
     // =========================================================================
     const clock = new THREE.Clock();
 
@@ -605,13 +724,14 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
-      // Orientar el anillo de fotones siempre hacia la cámara
-      photonRing.quaternion.copy(camera.quaternion);
-
-      // Rotación del disco de acreción alrededor del agujero negro
+      // Rotación del disco de acreción multicolor
       accretionDisk.rotation.y += dt * 0.16;
 
-      // Flujo continuo de partículas en los chorros relativistas (polos)
+      // Pulso suave del halo del núcleo
+      const corePulse = 7.0 + Math.sin(t * 2.2) * 0.45;
+      coreGlowSprite.scale.set(corePulse, corePulse, 1);
+
+      // Flujo continuo en los chorros relativistas
       const jetPos = relativisticJets.jets.geometry.attributes.position.array;
       for (let i = 0; i < relativisticJets.meta.length; i++) {
         const m = relativisticJets.meta[i];
@@ -619,8 +739,8 @@
         if (m.progress > 1) m.progress -= 1;
 
         const i3 = i * 3;
-        const y = m.dir * (eventHorizonRadius * 0.75 + m.progress * relativisticJets.jetHeight);
-        const coneRadius = (0.06 + Math.pow(m.progress, 1.35) * 1.85) * m.radialFactor;
+        const y = m.dir * (eventHorizonRadius * 0.7 + m.progress * relativisticJets.jetHeight);
+        const coneRadius = (0.05 + Math.pow(m.progress, 1.38) * 1.95) * m.radialFactor;
         const spinAngle = m.angle + t * 0.6;
 
         jetPos[i3]     = Math.cos(spinAngle) * coneRadius;
@@ -629,10 +749,28 @@
       }
       relativisticJets.jets.geometry.attributes.position.needsUpdate = true;
 
-      // Órbita de las fotos y movimiento suave de las frases y estrellas
-      photoOrbit.rotation.y = t * 0.13;
-      phrasesGroup.rotation.y = -t * 0.025;
-      starfield.rotation.y = t * 0.008;
+      // Latido orgánico del corazón 3D encima del agujero negro
+      const beat = 1 + Math.sin(t * 2.6) * 0.048 + Math.sin(t * 5.2) * 0.018;
+      heart.scale.set(beat, beat, beat);
+      heart.rotation.y = Math.sin(t * 0.45) * 0.28;
+      heart.position.y = 6.2 + Math.sin(t * 1.2) * 0.22;
+
+      // Órbita de las fotos manteniéndolas siempre de frente a la cámara
+      photoOrbit.rotation.y = t * 0.12;
+      for (const holder of photoHolders) {
+        holder.lookAt(camera.position);
+      }
+
+      // Rotación sutil de frases y nebulosa
+      phrasesGroup.rotation.y = -t * 0.022;
+      cosmicNebula.rotation.y = t * 0.006;
+
+      // Parpadeo (twinkle) suave en las capas de estrellas
+      starLayers[0].rotation.y = t * 0.005;
+      starLayers[1].rotation.y = t * 0.008;
+      starLayers[2].rotation.y = t * 0.011;
+      starLayers[1].material.opacity = 0.72 + Math.sin(t * 1.3) * 0.18;
+      starLayers[2].material.opacity = 0.65 + Math.sin(t * 2.1 + 1.4) * 0.3;
 
       controls.update();
       renderer.render(scene, camera);
